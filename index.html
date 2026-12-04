@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pick It Up! A cleaning reward game</title>
+<meta name="description" content="A cleaning game for kids: every few things you put away reveals more of a surprise picture.">
+<meta name="theme-color" content="#3B82F6">
+<meta property="og:title" content="Pick It Up! 🧹">
+<meta property="og:description" content="A cleaning game for kids: every few things you put away reveals more of a surprise picture.">
+<meta property="og:type" content="website">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pick It Up!">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧹</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800&display=swap">
+<style>
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  /* Quick taps on phones shouldn't zoom the page or flash grey */
+  button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: #F0F9FF;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle, #93C5FD 1.5px, transparent 1.5px);
+    background-size: 36px 36px;
+    opacity: 0.35;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .screen { display: none; position: relative; z-index: 1; }
+  .screen.active { display: flex; }
+
+  #intro {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    gap: 20px;
+    padding: 32px 24px;
+  }
+
+  .intro-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.4rem;
+    color: #1D4ED8;
+    text-shadow: 3px 3px 0 #FDE68A;
+    text-align: center;
+    animation: bob 2.4s ease-in-out infinite;
+  }
+
+  .intro-subtitle {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.2rem;
+    color: #EA580C;
+    text-align: center;
+  }
+
+  .mess-options {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 340px;
+  }
+
+  .mess-btn {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.3rem;
+    border: none;
+    border-radius: 20px;
+    padding: 20px 26px;
+    cursor: pointer;
+    transition: all 0.1s;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    color: white;
+    width: 100%;
+  }
+
+  .mess-btn .icon { font-size: 2.2rem; flex-shrink: 0; }
+  .mess-btn.high   { background: linear-gradient(135deg,#F87171,#EF4444); box-shadow: 0 5px 0 #B91C1C; }
+  .mess-btn.medium { background: linear-gradient(135deg,#FB923C,#F97316); box-shadow: 0 5px 0 #C2410C; }
+  .mess-btn.low    { background: linear-gradient(135deg,#34D399,#10B981); box-shadow: 0 5px 0 #065F46; }
+  .mess-btn:active { transform: translateY(4px); }
+  .mess-btn:hover:not(:active) { transform: translateY(-2px); }
+
+  #game {
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 20px 28px;
+    gap: 12px;
+    min-height: 100vh;
+  }
+
+  h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2rem;
+    color: #1D4ED8;
+    text-shadow: 3px 3px 0 #FDE68A;
+    animation: bob 2.4s ease-in-out infinite;
+  }
+
+  .canvas-container {
+    background: white;
+    border-radius: 28px;
+    border: 5px solid #3B82F6;
+    box-shadow: 6px 6px 0 #1D4ED8, 11px 11px 0 #FDE68A;
+    padding: 14px;
+  }
+
+  #drawing-svg {
+    display: block;
+    width: min(340px, 88vw);
+    height: min(260px, 65vw);
+  }
+
+  .progress-track {
+    width: min(360px, 88vw);
+    height: 18px;
+    background: #DBEAFE;
+    border-radius: 20px;
+    border: 3px solid #3B82F6;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3B82F6, #F97316, #FACC15);
+    border-radius: 20px;
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+
+  .progress-label {
+    font-family: 'Fredoka One', cursive;
+    font-size: 0.85rem;
+    color: #1D4ED8;
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  .btn-primary {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.45rem;
+    background: linear-gradient(135deg, #F97316, #EA580C);
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 18px 34px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #9A3412;
+    transition: all 0.1s;
+  }
+  .btn-primary:active { transform: translateY(5px); box-shadow: 0 1px 0 #9A3412; }
+  .btn-primary:hover:not(:active) { transform: translateY(-2px); box-shadow: 0 8px 0 #9A3412; }
+
+  .secondary-buttons { display: flex; gap: 12px; }
+
+  .btn-secondary {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem;
+    background: linear-gradient(135deg, #FB7185, #F43F5E);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    padding: 12px 20px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #BE123C;
+    transition: all 0.1s;
+  }
+  .btn-secondary:active { transform: translateY(4px); box-shadow: 0 0px 0 #BE123C; }
+  .btn-secondary:hover:not(:active) { transform: translateY(-2px); box-shadow: 0 6px 0 #BE123C; }
+
+  .btn-new { background: linear-gradient(135deg, #34D399, #10B981); box-shadow: 0 4px 0 #065F46; }
+  .btn-new:active { box-shadow: 0 0px 0 #065F46; }
+  .btn-new:hover:not(:active) { box-shadow: 0 6px 0 #065F46; }
+
+  .celebration {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(240,249,255,0.95);
+    z-index: 50;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+  .celebration.show { display: flex; animation: fadeIn 0.35s ease, fadeOut 1.5s ease 3.5s forwards; }
+
+  .celebration-text {
+    font-family: 'Fredoka One', cursive;
+    font-size: 3.2rem;
+    color: #1D4ED8;
+    text-shadow: 4px 4px 0 #FDE68A;
+    text-align: center;
+    animation: pop 0.55s cubic-bezier(0.36,0.07,0.19,0.97) both;
+  }
+  .celebration-sub { font-size: 1.3rem; color: #EA580C; font-weight: 800; text-align: center; }
+
+  .confetti-piece { position: fixed; top: -20px; animation: fall linear forwards; z-index: 100; pointer-events: none; }
+
+  @keyframes bob     { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+  @keyframes fadeIn  { from{opacity:0} to{opacity:1} }
+  @keyframes fadeOut { from{opacity:1} to{opacity:0; pointer-events:none;} }
+  @keyframes pop     { 0%{transform:scale(0.2);opacity:0} 70%{transform:scale(1.18)} 100%{transform:scale(1);opacity:1} }
+  @keyframes fall    { 0%{transform:translateY(0) rotate(0deg) translateX(0);opacity:1} 85%{opacity:1} 100%{transform:translateY(110vh) rotate(720deg) translateX(var(--drift));opacity:0} }
+  @keyframes spinner { to{transform:rotate(360deg)} }
+  .spin { animation: spinner 1.2s linear infinite; display: inline-block; font-size: 2.8rem; }
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="intro" class="screen active">
+  <div class="intro-title">🧹 Pick It Up! ⭐</div>
+  <div class="intro-subtitle">How messy is the room you're cleaning? 🧹</div>
+  <div class="mess-options">
+    <button class="mess-btn high"   onclick="startGame(30)"><span class="icon">🌪️</span> Super Messy!</button>
+    <button class="mess-btn medium" onclick="startGame(20)"><span class="icon">🧺</span> Pretty Messy</button>
+    <button class="mess-btn low"    onclick="startGame(10)"><span class="icon">✨</span> Just a Little Messy</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+  <h1>🧹 Pick It Up! ⭐</h1>
+  <div class="canvas-container">
+    <svg id="drawing-svg" viewBox="0 0 380 300" xmlns="http://www.w3.org/2000/svg">
+      <!-- filled dynamically by JS -->
+    </svg>
+  </div>
+
+  <div>
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="progress-label" id="progress-label">Start cleaning to reveal your reward! 🌟</div>
+  </div>
+
+  <div id="game-buttons">
+    <button class="btn-primary" onclick="revealNext()">🧺 I cleaned up 3 items!</button>
+
+    <div class="secondary-buttons">
+      <button class="btn-secondary" onclick="finishAll()">🎉 We finished cleaning!</button>
+      <button class="btn-secondary btn-new" onclick="resetApp()">🖊️ New Drawing</button>
+    </div>
+  </div>
+  <div id="play-again-bar" style="display:none; margin-top:8px;">
+    <button class="btn-primary" onclick="resetApp()" style="font-size:1.1rem;padding:14px 28px;">🧹 Play Again!</button>
+  </div>
+</div>
+
+<!-- CELEBRATION -->
+<div class="celebration" id="celebration">
+  <div class="spin">🌟</div>
+  <div class="celebration-text">Way to go!<br>You did it! 🎉</div>
+  <div class="celebration-sub">You're a Pick It Up! superstar! ⭐🏆⭐</div>
+  <div class="spin">🎊</div>
+  <button class="btn-primary" onclick="resetApp()" style="margin-top:16px;font-size:1.1rem;padding:14px 28px;">🧹 Play Again!</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DRAWINGS — each has colors[] then strokes[]
+// All SVG elements use unique IDs prefixed by drawing name
+// ═══════════════════════════════════════════════
+
+const DRAWINGS = [
+
+  // ── NEW-1. FOREST SCENE ──────────────────────
+  { name:'forest', svg:`
+    <rect id="fs_sky" x="0" y="0" width="380" height="300" fill="#BFDBFE" opacity="0"/>
+    <ellipse id="fs_sun" cx="320" cy="55" r="36" fill="#FDE68A" opacity="0"/>
+    <g id="fs_sunrays" opacity="0" stroke="#FCD34D" stroke-width="2.5" stroke-linecap="round">
+      <line x1="320" y1="8" x2="320" y2="18"/><line x1="320" y1="92" x2="320" y2="102"/>
+      <line x1="273" y1="55" x2="283" y2="55"/><line x1="357" y1="55" x2="367" y2="55"/>
+      <line x1="287" y1="22" x2="294" y2="29"/><line x1="346" y1="81" x2="353" y2="88"/>
+      <line x1="353" y1="22" x2="346" y2="29"/><line x1="294" y1="81" x2="287" y2="88"/>
+    </g>
+    <g id="fs_clouds" opacity="0" fill="white">
+      <ellipse cx="70" cy="55" rx="40" ry="24"/><ellipse cx="95" cy="44" rx="28" ry="22"/><ellipse cx="45" cy="48" rx="24" ry="18"/>
+      <ellipse cx="210" cy="42" rx="36" ry="20"/><ellipse cx="234" cy="32" rx="24" ry="18"/><ellipse cx="188" cy="36" rx="20" ry="16"/>
+    </g>
+    <rect id="fs_grass" x="0" y="250" width="380" height="50" fill="#4ADE80" opacity="0"/>
+    <ellipse id="fs_ground" cx="190" cy="285" rx="195" ry="22" fill="#86EFAC" opacity="0"/>
+    <g id="fs_path" opacity="0"><ellipse cx="190" cy="272" rx="55" ry="10" fill="#D97706" opacity="0.35"/></g>
+    <g id="fs_tree_trunks" opacity="0" fill="#92400E">
+      <rect x="55" y="168" width="28" height="95" rx="6"/>
+      <rect x="170" y="140" width="32" height="120" rx="6"/>
+      <rect x="288" y="158" width="26" height="104" rx="6"/>
+    </g>
+    <g id="fs_tree_dark" opacity="0" fill="#15803D">
+      <polygon points="69,60 20,175 118,175"/><polygon points="69,95 28,188 110,188"/>
+      <polygon points="186,38 130,160 242,160"/><polygon points="186,78 136,175 236,175"/>
+      <polygon points="301,52 255,175 347,175"/><polygon points="301,90 260,185 342,185"/>
+    </g>
+    <g id="fs_tree_light" opacity="0" fill="#22C55E">
+      <polygon points="69,60 22,172 116,172"/>
+      <polygon points="186,38 132,158 240,158"/>
+      <polygon points="301,52 257,172 345,172"/>
+    </g>
+    <g id="fs_mushrooms" opacity="0">
+      <ellipse cx="52" cy="248" rx="18" ry="12" fill="#EF4444"/><rect x="46" y="248" width="12" height="18" rx="3" fill="#FEF9C3"/>
+      <circle cx="46" cy="242" r="4" fill="white"/><circle cx="56" cy="240" r="3" fill="white"/><circle cx="62" cy="244" r="3" fill="white"/>
+      <ellipse cx="316" cy="252" rx="14" ry="9" fill="#F97316"/><rect x="311" y="252" width="10" height="14" rx="3" fill="#FEF9C3"/>
+      <circle cx="311" cy="247" r="3" fill="white"/><circle cx="319" cy="245" r="3" fill="white"/>
+    </g>
+    <g id="fs_flowers" opacity="0">
+      <circle cx="155" cy="258" r="5" fill="#FCD34D"/>
+      <circle cx="145" cy="256" r="5" fill="#F472B6"/><circle cx="155" cy="250" r="5" fill="#F472B6"/>
+      <circle cx="165" cy="256" r="5" fill="#F472B6"/><circle cx="155" cy="263" r="5" fill="#F472B6"/>
+      <circle cx="248" cy="260" r="4" fill="#FCD34D"/>
+      <circle cx="240" cy="258" r="4" fill="#A78BFA"/><circle cx="248" cy="253" r="4" fill="#A78BFA"/>
+      <circle cx="256" cy="258" r="4" fill="#A78BFA"/><circle cx="248" cy="265" r="4" fill="#A78BFA"/>
+    </g>
+    <g id="fs_deer_body" opacity="0">
+      <ellipse cx="196" cy="232" rx="28" ry="18" fill="#D97706"/>
+      <rect x="179" y="242" width="10" height="20" rx="4" fill="#B45309"/>
+      <rect x="197" y="244" width="10" height="18" rx="4" fill="#B45309"/>
+      <ellipse cx="219" cy="226" rx="14" ry="10" fill="#D97706"/>
+      <ellipse cx="229" cy="220" rx="9" ry="7" fill="#F5D07A"/>
+    </g>
+    <g id="fs_deer_detail" opacity="0">
+      <circle cx="233" cy="218" r="3" fill="#1a1a1a"/>
+      <line x1="229" y1="214" x2="225" y2="206" stroke="#B45309" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="225" y1="206" x2="219" y2="200" stroke="#B45309" stroke-width="2" stroke-linecap="round"/>
+      <line x1="225" y1="206" x2="229" y2="200" stroke="#B45309" stroke-width="2" stroke-linecap="round"/>
+      <line x1="233" y1="213" x2="237" y2="205" stroke="#B45309" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="237" y1="205" x2="231" y2="199" stroke="#B45309" stroke-width="2" stroke-linecap="round"/>
+      <line x1="237" y1="205" x2="241" y2="199" stroke="#B45309" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g id="fs_birds" opacity="0" fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-linecap="round">
+      <path d="M128,78 Q133,72 138,78"/><path d="M146,70 Q151,64 156,70"/>
+      <path d="M258,66 Q263,60 268,66"/><path d="M273,74 Q278,68 283,74"/>
+    </g>
+    <g id="fs_butterfly" opacity="0">
+      <path d="M108,212 Q113,206 118,212 Q113,218 108,212Z" fill="#F472B6"/>
+      <path d="M118,212 Q123,206 128,212 Q123,218 118,212Z" fill="#A78BFA"/>
+      <circle cx="118" cy="212" r="2" fill="#1a1a1a"/>
+    </g>
+    <ellipse id="fss1" cx="320" cy="55" r="36" fill="none" stroke="#F59E0B" stroke-width="3" stroke-dasharray="226" stroke-dashoffset="226" style="transition:stroke-dashoffset 0.5s ease"/>
+    <polygon id="fss2" points="69,60 20,175 118,175" fill="none" stroke="#15803D" stroke-width="3" stroke-dasharray="340" stroke-dashoffset="340" style="transition:stroke-dashoffset 0.6s ease"/>
+    <polygon id="fss3" points="69,95 28,188 110,188" fill="none" stroke="#15803D" stroke-width="2.5" stroke-dasharray="300" stroke-dashoffset="300" style="transition:stroke-dashoffset 0.5s ease"/>
+    <polygon id="fss4" points="186,38 130,160 242,160" fill="none" stroke="#15803D" stroke-width="3" stroke-dasharray="370" stroke-dashoffset="370" style="transition:stroke-dashoffset 0.6s ease"/>
+    <polygon id="fss5" points="186,78 136,175 236,175" fill="none" stroke="#15803D" stroke-width="2.5" stroke-dasharray="315" stroke-dashoffset="315" style="transition:stroke-dashoffset 0.5s ease"/>
+    <polygon id="fss6" points="301,52 255,175 347,175" fill="none" stroke="#15803D" stroke-width="3" stroke-dasharray="355" stroke-dashoffset="355" style="transition:stroke-dashoffset 0.6s ease"/>
+    <polygon id="fss7" points="301,90 260,185 342,185" fill="none" stroke="#15803D" stroke-width="2.5" stroke-dasharray="300" stroke-dashoffset="300" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="fss8" x="55" y="168" width="28" height="95" rx="6" fill="none" stroke="#92400E" stroke-width="3" stroke-dasharray="258" stroke-dashoffset="258" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="fss9" x="170" y="140" width="32" height="120" rx="6" fill="none" stroke="#92400E" stroke-width="3" stroke-dasharray="310" stroke-dashoffset="310" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="fss10" x="288" y="158" width="26" height="104" rx="6" fill="none" stroke="#92400E" stroke-width="3" stroke-dasharray="270" stroke-dashoffset="270" style="transition:stroke-dashoffset 0.5s ease"/>
+    <ellipse id="fss11" cx="52" cy="248" rx="18" ry="12" fill="none" stroke="#B91C1C" stroke-width="2.5" stroke-dasharray="96" stroke-dashoffset="96" style="transition:stroke-dashoffset 0.3s ease"/>
+    <ellipse id="fss12" cx="316" cy="252" rx="14" ry="9" fill="none" stroke="#C2410C" stroke-width="2.5" stroke-dasharray="74" stroke-dashoffset="74" style="transition:stroke-dashoffset 0.3s ease"/>
+    <ellipse id="fss13" cx="196" cy="232" rx="28" ry="18" fill="none" stroke="#92400E" stroke-width="2.5" stroke-dasharray="148" stroke-dashoffset="148" style="transition:stroke-dashoffset 0.4s ease"/>
+    <ellipse id="fss14" cx="229" cy="220" rx="9" ry="7" fill="none" stroke="#92400E" stroke-width="2" stroke-dasharray="52" stroke-dashoffset="52" style="transition:stroke-dashoffset 0.3s ease"/>
+    <line id="fss15" x1="0" y1="250" x2="380" y2="250" stroke="#16A34A" stroke-width="3" stroke-dasharray="382" stroke-dashoffset="382" style="transition:stroke-dashoffset 0.5s ease"/>
+  `, strokes:['fss1','fss2','fss3','fss4','fss5','fss6','fss7','fss8','fss9','fss10','fss11','fss12','fss13','fss14','fss15'],
+     colors:['fs_sky','fs_sun','fs_sunrays','fs_clouds','fs_grass','fs_ground','fs_path','fs_tree_trunks','fs_tree_dark','fs_tree_light','fs_mushrooms','fs_flowers','fs_deer_body','fs_deer_detail','fs_birds','fs_butterfly','fs_sunrays','fs_clouds','fs_flowers','fs_mushrooms','fs_deer_detail','fs_butterfly','fs_tree_light','fs_tree_dark','fs_tree_trunks','fs_deer_body','fs_flowers','fs_mushrooms','fs_birds','fs_butterfly','fs_path','fs_ground','fs_grass','fs_sun','fs_sky'] },
+
+  // ── NEW-2. MERMAID ───────────────────────────
+  { name:'mermaid', svg:`
+    <rect id="mr_sea" x="0" y="0" width="380" height="300" fill="#0C4A6E" opacity="0"/>
+    <rect id="mr_sea2" x="0" y="0" width="380" height="300" fill="#0369A1" opacity="0"/>
+    <rect id="mr_sea3" x="0" y="120" width="380" height="180" fill="#0EA5E9" opacity="0"/>
+    <g id="mr_bubbles" opacity="0" fill="none" stroke="#BAE6FD" stroke-width="1.5">
+      <circle cx="55" cy="220" r="8"/><circle cx="42" cy="190" r="5"/><circle cx="62" cy="165" r="6"/>
+      <circle cx="318" cy="200" r="7"/><circle cx="330" cy="172" r="5"/><circle cx="310" cy="148" r="4"/>
+      <circle cx="160" cy="250" r="5"/><circle cx="230" cy="240" r="4"/>
+    </g>
+    <g id="mr_seaweed" opacity="0">
+      <path d="M38,300 Q28,275 38,255 Q48,235 38,215 Q28,195 38,175" fill="none" stroke="#16A34A" stroke-width="6" stroke-linecap="round"/>
+      <path d="M55,300 Q65,278 55,258 Q45,238 56,218" fill="none" stroke="#15803D" stroke-width="5" stroke-linecap="round"/>
+      <path d="M328,300 Q338,275 328,255 Q318,235 328,215" fill="none" stroke="#16A34A" stroke-width="6" stroke-linecap="round"/>
+      <path d="M344,300 Q334,278 344,258 Q354,238 343,218" fill="none" stroke="#15803D" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <g id="mr_coral" opacity="0">
+      <path d="M80,300 Q80,275 72,258 Q64,240 72,225" fill="none" stroke="#EF4444" stroke-width="5" stroke-linecap="round"/>
+      <path d="M80,262 Q68,254 64,242" fill="none" stroke="#EF4444" stroke-width="4" stroke-linecap="round"/>
+      <path d="M80,280 Q90,272 95,260" fill="none" stroke="#EF4444" stroke-width="4" stroke-linecap="round"/>
+      <path d="M295,300 Q295,275 305,258 Q315,240 305,225" fill="none" stroke="#F97316" stroke-width="5" stroke-linecap="round"/>
+      <path d="M295,262 Q307,254 311,242" fill="none" stroke="#F97316" stroke-width="4" stroke-linecap="round"/>
+      <path d="M295,280 Q283,272 278,260" fill="none" stroke="#F97316" stroke-width="4" stroke-linecap="round"/>
+    </g>
+    <g id="mr_sand" opacity="0">
+      <rect x="0" y="268" width="380" height="32" fill="#D97706" opacity="0.5"/>
+      <ellipse cx="190" cy="268" rx="200" ry="10" fill="#F59E0B" opacity="0.3"/>
+    </g>
+    <g id="mr_fish1" opacity="0">
+      <ellipse cx="68" cy="155" rx="20" ry="13" fill="#F97316"/>
+      <polygon points="48,155 38,146 38,164" fill="#EA580C"/>
+      <circle cx="75" cy="152" r="3" fill="#1a1a1a"/><circle cx="76" cy="151" r="1.5" fill="white"/>
+    </g>
+    <g id="mr_fish2" opacity="0">
+      <ellipse cx="310" cy="188" rx="16" ry="10" fill="#60A5FA"/>
+      <polygon points="326,188 336,181 336,195" fill="#3B82F6"/>
+      <circle cx="303" cy="186" r="2.5" fill="#1a1a1a"/>
+    </g>
+    <g id="mr_starfish" opacity="0" fill="#F97316">
+      <polygon points="130,285 132,292 139,292 133,296 135,303 130,299 125,303 127,296 121,292 128,292" transform="scale(0.75) translate(44,5)"/>
+    </g>
+    <g id="mr_tail" opacity="0">
+      <path d="M190,210 Q165,230 150,255 Q138,275 148,285 Q158,295 172,280 Q184,265 190,255 Q196,265 208,280 Q222,295 232,285 Q242,275 230,255 Q215,230 210,210Z" fill="#34D399"/>
+      <ellipse cx="190" cy="215" rx="25" ry="8" fill="#10B981"/>
+    </g>
+    <g id="mr_tail_shine" opacity="0">
+      <path d="M158,258 Q162,252 170,256" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round"/>
+      <path d="M162,270 Q166,264 174,268" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round"/>
+      <path d="M210,258 Q214,252 222,256" fill="none" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g id="mr_body" opacity="0">
+      <ellipse cx="190" cy="165" rx="35" ry="52" fill="#FBBF24"/>
+      <path d="M162,155 Q175,165 190,160 Q205,165 218,155 Q218,135 190,128 Q162,135 162,155Z" fill="#F59E0B"/>
+    </g>
+    <g id="mr_bikini" opacity="0">
+      <ellipse cx="178" cy="162" rx="12" ry="9" fill="#EC4899"/>
+      <ellipse cx="202" cy="162" rx="12" ry="9" fill="#EC4899"/>
+    </g>
+    <g id="mr_arms" opacity="0">
+      <path d="M157,155 Q138,145 128,155 Q122,162 130,168 Q140,172 155,162" fill="#FBBF24"/>
+      <path d="M223,155 Q242,145 252,155 Q258,162 250,168 Q240,172 225,162" fill="#FBBF24"/>
+    </g>
+    <g id="mr_head" opacity="0">
+      <ellipse cx="190" cy="118" rx="32" ry="36" fill="#FBBF24"/>
+    </g>
+    <g id="mr_face" opacity="0">
+      <ellipse cx="178" cy="115" rx="7" ry="8" fill="#1a1a1a"/>
+      <ellipse cx="202" cy="115" rx="7" ry="8" fill="#1a1a1a"/>
+      <circle cx="180" cy="113" r="3" fill="white"/>
+      <circle cx="204" cy="113" r="3" fill="white"/>
+      <path d="M182,128 Q190,135 198,128" fill="none" stroke="#C2410C" stroke-width="2.5" stroke-linecap="round"/>
+      <ellipse cx="174" cy="122" r="5" fill="#FCA5A5" opacity="0.6"/>
+      <ellipse cx="206" cy="122" r="5" fill="#FCA5A5" opacity="0.6"/>
+    </g>
+    <g id="mr_hair" opacity="0">
+      <path d="M162,110 Q148,128 145,155 Q142,175 148,190" fill="none" stroke="#D97706" stroke-width="8" stroke-linecap="round"/>
+      <path d="M218,110 Q232,128 235,155 Q238,175 232,190" fill="none" stroke="#D97706" stroke-width="8" stroke-linecap="round"/>
+      <path d="M158,90 Q152,78 158,70 Q168,60 182,62 Q190,58 198,62 Q212,60 222,70 Q228,78 222,90" fill="#D97706"/>
+    </g>
+    <g id="mr_shell_crown" opacity="0">
+      <ellipse cx="175" cy="88" rx="10" ry="7" fill="#F97316" transform="rotate(-20,175,88)"/>
+      <ellipse cx="190" cy="82" rx="10" ry="7" fill="#EF4444"/>
+      <ellipse cx="205" cy="88" rx="10" ry="7" fill="#F97316" transform="rotate(20,205,88)"/>
+    </g>
+    <g id="mr_sparkles" opacity="0" fill="#FDE68A">
+      <polygon points="100,80 102,86 108,86 103,90 105,96 100,92 95,96 97,90 92,86 98,86"/>
+      <polygon points="275,95 277,101 283,101 278,105 280,111 275,107 270,111 272,105 267,101 273,101"/>
+    </g>
+    <ellipse id="mrs1" cx="190" cy="118" rx="32" ry="36" fill="none" stroke="#B45309" stroke-width="3" stroke-dasharray="218" stroke-dashoffset="218" style="transition:stroke-dashoffset 0.5s ease"/>
+    <ellipse id="mrs2" cx="190" cy="165" rx="35" ry="52" fill="none" stroke="#B45309" stroke-width="3" stroke-dasharray="280" stroke-dashoffset="280" style="transition:stroke-dashoffset 0.5s ease"/>
+    <path id="mrs3" d="M190,210 Q165,230 150,255 Q138,275 148,285 Q158,295 172,280 Q184,265 190,255 Q196,265 208,280 Q222,295 232,285 Q242,275 230,255 Q215,230 210,210Z" fill="none" stroke="#059669" stroke-width="3" stroke-dasharray="380" stroke-dashoffset="380" style="transition:stroke-dashoffset 0.6s ease"/>
+    <path id="mrs4" d="M157,155 Q138,145 128,155 Q122,162 130,168 Q140,172 155,162" fill="none" stroke="#B45309" stroke-width="2.5" stroke-dasharray="100" stroke-dashoffset="100" style="transition:stroke-dashoffset 0.3s ease"/>
+    <path id="mrs5" d="M223,155 Q242,145 252,155 Q258,162 250,168 Q240,172 225,162" fill="none" stroke="#B45309" stroke-width="2.5" stroke-dasharray="100" stroke-dashoffset="100" style="transition:stroke-dashoffset 0.3s ease"/>
+    <ellipse id="mrs6" cx="178" cy="115" rx="7" ry="8" fill="none" stroke="#333" stroke-width="2" stroke-dasharray="48" stroke-dashoffset="48" style="transition:stroke-dashoffset 0.3s ease"/>
+    <ellipse id="mrs7" cx="202" cy="115" rx="7" ry="8" fill="none" stroke="#333" stroke-width="2" stroke-dasharray="48" stroke-dashoffset="48" style="transition:stroke-dashoffset 0.3s ease"/>
+    <path id="mrs8" d="M182,128 Q190,135 198,128" fill="none" stroke="#C2410C" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="20" stroke-dashoffset="20" style="transition:stroke-dashoffset 0.3s ease"/>
+    <ellipse id="mrs9" cx="68" cy="155" rx="20" ry="13" fill="none" stroke="#C2410C" stroke-width="2.5" stroke-dasharray="106" stroke-dashoffset="106" style="transition:stroke-dashoffset 0.3s ease"/>
+    <ellipse id="mrs10" cx="310" cy="188" rx="16" ry="10" fill="none" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="84" stroke-dashoffset="84" style="transition:stroke-dashoffset 0.3s ease"/>
+    <path id="mrs11" d="M38,300 Q28,275 38,255 Q48,235 38,215 Q28,195 38,175" fill="none" stroke="#15803D" stroke-width="3" stroke-linecap="round" stroke-dasharray="165" stroke-dashoffset="165" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="mrs12" d="M328,300 Q338,275 328,255 Q318,235 328,215" fill="none" stroke="#15803D" stroke-width="3" stroke-linecap="round" stroke-dasharray="122" stroke-dashoffset="122" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="mrs13" d="M80,300 Q80,275 72,258 Q64,240 72,225" fill="none" stroke="#DC2626" stroke-width="3" stroke-linecap="round" stroke-dasharray="110" stroke-dashoffset="110" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="mrs14" d="M295,300 Q295,275 305,258 Q315,240 305,225" fill="none" stroke="#EA580C" stroke-width="3" stroke-linecap="round" stroke-dasharray="110" stroke-dashoffset="110" style="transition:stroke-dashoffset 0.4s ease"/>
+    <ellipse id="mrs15" cx="190" cy="215" rx="25" ry="8" fill="none" stroke="#059669" stroke-width="2.5" stroke-dasharray="108" stroke-dashoffset="108" style="transition:stroke-dashoffset 0.3s ease"/>
+  `, strokes:['mrs1','mrs2','mrs3','mrs4','mrs5','mrs6','mrs7','mrs8','mrs9','mrs10','mrs11','mrs12','mrs13','mrs14','mrs15'],
+     colors:['mr_sea','mr_sea2','mr_sea3','mr_bubbles','mr_seaweed','mr_coral','mr_sand','mr_fish1','mr_fish2','mr_starfish','mr_tail','mr_tail_shine','mr_body','mr_bikini','mr_arms','mr_head','mr_face','mr_hair','mr_shell_crown','mr_sparkles','mr_seaweed','mr_coral','mr_fish1','mr_fish2','mr_tail','mr_tail_shine','mr_bikini','mr_face','mr_hair','mr_shell_crown','mr_sparkles','mr_starfish','mr_sand','mr_bubbles','mr_body'] },
+
+  // ── NEW-3. ASTRONAUT ─────────────────────────
+  { name:'astronaut', svg:`
+    <rect id="as_space" x="0" y="0" width="380" height="300" fill="#0F0A2E" opacity="0"/>
+    <g id="as_stars_far" opacity="0" fill="white">
+      <circle cx="22" cy="18" r="1.5"/><circle cx="68" cy="8" r="1"/><circle cx="105" cy="28" r="1.5"/>
+      <circle cx="142" cy="12" r="1"/><circle cx="188" cy="22" r="1.5"/><circle cx="240" cy="6" r="1"/>
+      <circle cx="285" cy="18" r="1.5"/><circle cx="330" cy="10" r="1"/><circle cx="358" cy="24" r="1.5"/>
+      <circle cx="15" cy="70" r="1"/><circle cx="48" cy="58" r="1.5"/><circle cx="360" cy="65" r="1"/>
+      <circle cx="25" cy="185" r="1"/><circle cx="358" cy="178" r="1.5"/><circle cx="20" cy="245" r="1"/>
+      <circle cx="362" cy="240" r="1"/>
+    </g>
+    <g id="as_stars_near" opacity="0" fill="#FDE68A">
+      <circle cx="35" cy="40" r="2.5"/><circle cx="355" cy="45" r="2.5"/>
+      <circle cx="18" cy="130" r="2"/><circle cx="365" cy="125" r="2"/>
+      <circle cx="40" cy="265" r="2.5"/><circle cx="348" cy="268" r="2.5"/>
+      <polygon points="82,50 84,56 90,56 85,60 87,66 82,62 77,66 79,60 74,56 80,56"/>
+      <polygon points="295,42 297,48 303,48 298,52 300,58 295,54 290,58 292,52 287,48 293,48"/>
+    </g>
+    <circle id="as_planet" cx="58" cy="228" r="52" fill="#818CF8" opacity="0"/>
+    <ellipse id="as_planet_ring" cx="58" cy="228" rx="78" ry="18" fill="none" stroke="#A78BFA" stroke-width="8" opacity="0"/>
+    <g id="as_planet_detail" opacity="0">
+      <path d="M18,208 Q35,198 58,200 Q80,202 98,212" fill="none" stroke="#6366F1" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+      <path d="M12,228 Q35,220 58,222 Q80,224 104,232" fill="none" stroke="#4F46E5" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
+    </g>
+    <circle id="as_moon" cx="320" cy="65" r="38" fill="#E2E8F0" opacity="0"/>
+    <g id="as_moon_craters" opacity="0" fill="#CBD5E1">
+      <circle cx="308" cy="55" r="8"/><circle cx="330" cy="72" r="6"/><circle cx="315" cy="78" r="5"/>
+    </g>
+    <g id="as_tether" opacity="0">
+      <path d="M190,148 Q220,120 280,100 Q330,85 345,90" fill="none" stroke="white" stroke-width="3" stroke-dasharray="8,6" stroke-linecap="round" opacity="0.7"/>
+    </g>
+    <g id="as_suit_legs" opacity="0">
+      <rect x="162" y="218" width="26" height="52" rx="10" fill="#E2E8F0"/>
+      <rect x="194" y="218" width="26" height="52" rx="10" fill="#E2E8F0"/>
+      <rect x="164" y="256" width="22" height="16" rx="5" fill="#CBD5E1"/>
+      <rect x="196" y="256" width="22" height="16" rx="5" fill="#CBD5E1"/>
+    </g>
+    <g id="as_suit_body" opacity="0">
+      <rect x="148" y="148" width="84" height="78" rx="18" fill="#F1F5F9"/>
+      <rect x="156" y="160" width="68" height="50" rx="12" fill="#E2E8F0"/>
+    </g>
+    <g id="as_suit_pack" opacity="0">
+      <rect x="148" y="158" width="20" height="50" rx="8" fill="#CBD5E1"/>
+      <rect x="212" y="158" width="20" height="50" rx="8" fill="#CBD5E1"/>
+      <rect x="152" y="165" width="12" height="8" rx="3" fill="#3B82F6"/>
+      <rect x="152" y="178" width="12" height="6" rx="2" fill="#EF4444"/>
+    </g>
+    <g id="as_suit_arms" opacity="0">
+      <path d="M150,165 Q130,158 118,170 Q110,180 118,190 Q128,198 148,188" fill="#E2E8F0"/>
+      <path d="M230,165 Q250,158 262,170 Q270,180 262,190 Q252,198 232,188" fill="#E2E8F0"/>
+      <ellipse cx="114" cy="182" rx="12" ry="10" fill="#CBD5E1"/>
+      <ellipse cx="266" cy="182" rx="12" ry="10" fill="#CBD5E1"/>
+    </g>
+    <g id="as_gloves" opacity="0">
+      <ellipse cx="108" cy="190" rx="14" ry="11" fill="#94A3B8"/>
+      <ellipse cx="272" cy="190" rx="14" ry="11" fill="#94A3B8"/>
+    </g>
+    <g id="as_helmet" opacity="0">
+      <ellipse cx="190" cy="120" rx="48" ry="50" fill="#E2E8F0"/>
+    </g>
+    <g id="as_visor" opacity="0">
+      <ellipse cx="190" cy="118" rx="38" ry="40" fill="#F59E0B" opacity="0.85"/>
+      <ellipse cx="190" cy="115" rx="30" ry="32" fill="#FBBF24" opacity="0.5"/>
+    </g>
+    <g id="as_face" opacity="0">
+      <ellipse cx="178" cy="114" rx="7" ry="8" fill="#1a1a1a"/>
+      <ellipse cx="202" cy="114" rx="7" ry="8" fill="#1a1a1a"/>
+      <circle cx="180" cy="112" r="3" fill="white"/>
+      <circle cx="204" cy="112" r="3" fill="white"/>
+      <path d="M182,126 Q190,132 198,126" fill="none" stroke="#92400E" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <g id="as_flag" opacity="0">
+      <line x1="262" y1="148" x2="262" y2="95" stroke="#94A3B8" stroke-width="2.5"/>
+      <rect x="262" y="95" width="42" height="10" rx="2" fill="#EF4444"/>
+      <rect x="262" y="105" width="42" height="8" fill="white"/>
+      <rect x="262" y="113" width="42" height="10" rx="2" fill="#3B82F6"/>
+    </g>
+    <g id="as_chest_detail" opacity="0">
+      <rect x="170" y="168" width="40" height="28" rx="5" fill="#3B82F6"/>
+      <circle cx="180" cy="178" r="5" fill="#EF4444"/>
+      <circle cx="190" cy="178" r="5" fill="#FCD34D"/>
+      <circle cx="200" cy="178" r="5" fill="#34D399"/>
+      <rect x="174" y="188" width="32" height="5" rx="2" fill="#60A5FA"/>
+    </g>
+    <g id="as_helmet_light" opacity="0">
+      <ellipse cx="170" cy="100" rx="14" ry="8" fill="white" opacity="0.4" transform="rotate(-20,170,100)"/>
+    </g>
+    <ellipse id="ass1" cx="190" cy="120" rx="48" ry="50" fill="none" stroke="#64748B" stroke-width="3.5" stroke-dasharray="310" stroke-dashoffset="310" style="transition:stroke-dashoffset 0.6s ease"/>
+    <ellipse id="ass2" cx="190" cy="118" rx="38" ry="40" fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-dasharray="248" stroke-dashoffset="248" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="ass3" x="148" y="148" width="84" height="78" rx="18" fill="none" stroke="#64748B" stroke-width="3.5" stroke-dasharray="340" stroke-dashoffset="340" style="transition:stroke-dashoffset 0.6s ease"/>
+    <path id="ass4" d="M150,165 Q130,158 118,170 Q110,180 118,190 Q128,198 148,188" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="120" stroke-dashoffset="120" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="ass5" d="M230,165 Q250,158 262,170 Q270,180 262,190 Q252,198 232,188" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="120" stroke-dashoffset="120" style="transition:stroke-dashoffset 0.4s ease"/>
+    <ellipse id="ass6" cx="108" cy="190" rx="14" ry="11" fill="none" stroke="#64748B" stroke-width="2.5" stroke-dasharray="82" stroke-dashoffset="82" style="transition:stroke-dashoffset 0.3s ease"/>
+    <ellipse id="ass7" cx="272" cy="190" rx="14" ry="11" fill="none" stroke="#64748B" stroke-width="2.5" stroke-dasharray="82" stroke-dashoffset="82" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="ass8" x="162" y="218" width="26" height="52" rx="10" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="166" stroke-dashoffset="166" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="ass9" x="194" y="218" width="26" height="52" rx="10" fill="none" stroke="#64748B" stroke-width="3" stroke-dasharray="166" stroke-dashoffset="166" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="ass10" cx="58" cy="228" r="52" fill="none" stroke="#6366F1" stroke-width="3" stroke-dasharray="327" stroke-dashoffset="327" style="transition:stroke-dashoffset 0.6s ease"/>
+    <ellipse id="ass11" cx="58" cy="228" rx="78" ry="18" fill="none" stroke="#A78BFA" stroke-width="3" stroke-dasharray="306" stroke-dashoffset="306" style="transition:stroke-dashoffset 0.5s ease"/>
+    <circle id="ass12" cx="320" cy="65" r="38" fill="none" stroke="#94A3B8" stroke-width="3" stroke-dasharray="239" stroke-dashoffset="239" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="ass13" x="170" y="168" width="40" height="28" rx="5" fill="none" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="140" stroke-dashoffset="140" style="transition:stroke-dashoffset 0.3s ease"/>
+    <ellipse id="ass14" cx="178" cy="114" rx="7" ry="8" fill="none" stroke="#333" stroke-width="2" stroke-dasharray="48" stroke-dashoffset="48" style="transition:stroke-dashoffset 0.3s ease"/>
+    <ellipse id="ass15" cx="202" cy="114" rx="7" ry="8" fill="none" stroke="#333" stroke-width="2" stroke-dasharray="48" stroke-dashoffset="48" style="transition:stroke-dashoffset 0.3s ease"/>
+  `, strokes:['ass1','ass2','ass3','ass4','ass5','ass6','ass7','ass8','ass9','ass10','ass11','ass12','ass13','ass14','ass15'],
+     colors:['as_space','as_stars_far','as_stars_near','as_planet','as_planet_ring','as_planet_detail','as_moon','as_moon_craters','as_tether','as_suit_legs','as_suit_body','as_suit_pack','as_suit_arms','as_gloves','as_helmet','as_visor','as_face','as_flag','as_chest_detail','as_helmet_light','as_stars_near','as_planet_detail','as_moon_craters','as_tether','as_suit_pack','as_gloves','as_visor','as_face','as_flag','as_chest_detail','as_helmet_light','as_suit_arms','as_suit_legs','as_stars_far','as_space'] },
+
+  // ── NEW-4. DINO LANDSCAPE ────────────────────
+  { name:'dinoscape', svg:`
+    <rect id="dl_sky" x="0" y="0" width="380" height="300" fill="#BAE6FD" opacity="0"/>
+    <g id="dl_clouds" opacity="0" fill="white">
+      <ellipse cx="80" cy="45" rx="44" ry="24"/><ellipse cx="108" cy="32" rx="30" ry="22"/><ellipse cx="54" cy="38" rx="26" ry="18"/>
+      <ellipse cx="290" cy="38" rx="38" ry="20"/><ellipse cx="316" cy="26" rx="26" ry="18"/><ellipse cx="266" cy="32" rx="22" ry="16"/>
+    </g>
+    <circle id="dl_sun" cx="48" cy="52" r="32" fill="#FCD34D" opacity="0"/>
+    <g id="dl_sunrays" opacity="0" stroke="#FCD34D" stroke-width="2.5" stroke-linecap="round">
+      <line x1="48" y1="12" x2="48" y2="22"/><line x1="48" y1="82" x2="48" y2="92"/>
+      <line x1="8" y1="52" x2="18" y2="52"/><line x1="78" y1="52" x2="88" y2="52"/>
+      <line x1="20" y1="24" x2="27" y2="31"/><line x1="69" y1="73" x2="76" y2="80"/>
+      <line x1="76" y1="24" x2="69" y2="31"/><line x1="27" y1="73" x2="20" y2="80"/>
+    </g>
+    <g id="dl_volcano" opacity="0">
+      <polygon points="290,20 220,180 360,180" fill="#57534E"/>
+      <polygon points="290,20 240,180 340,180" fill="#78716C"/>
+      <ellipse cx="290" cy="22" rx="30" ry="18" fill="#EF4444"/>
+      <ellipse cx="290" cy="20" rx="20" ry="12" fill="#F97316"/>
+    </g>
+    <g id="dl_lava" opacity="0">
+      <path d="M276,28 Q270,50 272,72 Q274,90 268,108" fill="none" stroke="#EF4444" stroke-width="6" stroke-linecap="round"/>
+      <path d="M290,32 Q286,55 288,78" fill="none" stroke="#FB923C" stroke-width="5" stroke-linecap="round"/>
+      <path d="M304,28 Q310,50 308,72 Q306,90 312,108" fill="none" stroke="#EF4444" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="268" cy="115" r="7" fill="#EF4444"/>
+      <circle cx="312" cy="112" r="6" fill="#F97316"/>
+    </g>
+    <rect id="dl_ground" x="0" y="178" width="380" height="122" fill="#4ADE80" opacity="0"/>
+    <ellipse id="dl_ground2" cx="190" cy="178" rx="200" ry="18" fill="#86EFAC" opacity="0"/>
+    <g id="dl_ferns_back" opacity="0" fill="#15803D">
+      <path d="M20,178 Q8,148 20,128 Q32,148 20,178Z"/>
+      <path d="M20,178 Q36,150 28,128 Q14,148 20,178Z"/>
+      <path d="M340,178 Q328,148 340,128 Q352,148 340,178Z"/>
+      <path d="M340,178 Q356,150 348,128 Q334,148 340,178Z"/>
+    </g>
+    <g id="dl_ferns_front" opacity="0" fill="#16A34A">
+      <path d="M55,195 Q42,165 55,142 Q68,165 55,195Z"/>
+      <path d="M55,195 Q72,168 64,142 Q48,165 55,195Z"/>
+      <path d="M308,195 Q295,165 308,142 Q321,165 308,195Z"/>
+      <path d="M308,195 Q325,168 317,142 Q301,165 308,195Z"/>
+    </g>
+    <g id="dl_pterodactyl" opacity="0">
+      <path d="M145,78 Q158,62 172,68 Q160,80 145,78Z" fill="#64748B"/>
+      <path d="M172,68 Q185,62 198,78 Q185,80 172,68Z" fill="#64748B"/>
+      <ellipse cx="172" cy="72" rx="10" ry="7" fill="#64748B"/>
+      <path d="M172,65 Q170,55 168,48" fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="168" cy="46" r="4" fill="#64748B"/>
+      <circle cx="170" cy="44" r="2" fill="#1a1a1a"/>
+    </g>
+    <g id="dl_trex_body" opacity="0">
+      <ellipse cx="158" cy="185" rx="55" ry="42" fill="#A3E635"/>
+      <ellipse cx="168" cy="198" rx="38" ry="28" fill="#BEF264"/>
+    </g>
+    <g id="dl_trex_neck" opacity="0">
+      <path d="M182,148 Q188,118 198,102 Q206,88 210,92 Q214,96 208,112 Q202,128 196,148Z" fill="#A3E635"/>
+      <ellipse cx="212" cy="88" rx="28" ry="22" fill="#A3E635"/>
+      <path d="M228,82 Q238,78 242,86 Q246,94 238,98" fill="#BEF264"/>
+    </g>
+    <g id="dl_trex_detail" opacity="0">
+      <circle cx="218" cy="84" r="7" fill="#1a1a1a"/>
+      <circle cx="221" cy="82" r="2.5" fill="white"/>
+      <path d="M228,94 Q236,100 244,94" fill="none" stroke="#333" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="228" y1="78" x2="233" y2="70" stroke="#84CC16" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="235" y1="76" x2="239" y2="68" stroke="#84CC16" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="242" y1="78" x2="247" y2="70" stroke="#84CC16" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <g id="dl_trex_legs" opacity="0">
+      <rect x="128" y="218" width="26" height="48" rx="10" fill="#84CC16"/>
+      <rect x="168" y="222" width="26" height="44" rx="10" fill="#84CC16"/>
+      <g fill="#65A30D">
+        <rect x="126" y="256" width="16" height="10" rx="3"/>
+        <rect x="142" y="256" width="12" height="10" rx="3"/>
+        <rect x="166" y="258" width="16" height="10" rx="3"/>
+        <rect x="182" y="258" width="12" height="10" rx="3"/>
+      </g>
+    </g>
+    <g id="dl_trex_spikes" opacity="0" fill="#FB923C">
+      <polygon points="180,152 186,128 192,152"/>
+      <polygon points="192,148 198,122 204,148"/>
+      <polygon points="204,150 210,126 216,150"/>
+    </g>
+    <ellipse id="dls1" cx="158" cy="185" rx="55" ry="42" fill="none" stroke="#3F6212" stroke-width="4" stroke-dasharray="310" stroke-dashoffset="310" style="transition:stroke-dashoffset 0.6s ease"/>
+    <path id="dls2" d="M182,148 Q188,118 198,102 Q206,88 210,92 Q214,96 208,112 Q202,128 196,148Z" fill="none" stroke="#3F6212" stroke-width="3.5" stroke-dasharray="200" stroke-dashoffset="200" style="transition:stroke-dashoffset 0.5s ease"/>
+    <ellipse id="dls3" cx="212" cy="88" rx="28" ry="22" fill="none" stroke="#3F6212" stroke-width="3.5" stroke-dasharray="162" stroke-dashoffset="162" style="transition:stroke-dashoffset 0.5s ease"/>
+    <path id="dls4" d="M228,82 Q238,78 242,86 Q246,94 238,98" fill="none" stroke="#3F6212" stroke-width="2.5" stroke-dasharray="52" stroke-dashoffset="52" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="dls5" x="128" y="218" width="26" height="48" rx="10" fill="none" stroke="#3F6212" stroke-width="3" stroke-dasharray="148" stroke-dashoffset="148" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="dls6" x="168" y="222" width="26" height="44" rx="10" fill="none" stroke="#3F6212" stroke-width="3" stroke-dasharray="140" stroke-dashoffset="140" style="transition:stroke-dashoffset 0.4s ease"/>
+    <polygon id="dls7" points="290,20 220,180 360,180" fill="none" stroke="#44403C" stroke-width="3.5" stroke-dasharray="468" stroke-dashoffset="468" style="transition:stroke-dashoffset 0.7s ease"/>
+    <ellipse id="dls8" cx="290" cy="22" rx="30" ry="18" fill="none" stroke="#DC2626" stroke-width="3" stroke-dasharray="154" stroke-dashoffset="154" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="dls9" d="M145,78 Q158,62 172,68 Q160,80 145,78Z" fill="none" stroke="#475569" stroke-width="2.5" stroke-dasharray="80" stroke-dashoffset="80" style="transition:stroke-dashoffset 0.3s ease"/>
+    <path id="dls10" d="M172,68 Q185,62 198,78 Q185,80 172,68Z" fill="none" stroke="#475569" stroke-width="2.5" stroke-dasharray="80" stroke-dashoffset="80" style="transition:stroke-dashoffset 0.3s ease"/>
+    <polygon id="dls11" points="180,152 186,128 192,152" fill="none" stroke="#C2410C" stroke-width="2.5" stroke-dasharray="72" stroke-dashoffset="72" style="transition:stroke-dashoffset 0.3s ease"/>
+    <polygon id="dls12" points="192,148 198,122 204,148" fill="none" stroke="#C2410C" stroke-width="2.5" stroke-dasharray="76" stroke-dashoffset="76" style="transition:stroke-dashoffset 0.3s ease"/>
+    <polygon id="dls13" points="204,150 210,126 216,150" fill="none" stroke="#C2410C" stroke-width="2.5" stroke-dasharray="76" stroke-dashoffset="76" style="transition:stroke-dashoffset 0.3s ease"/>
+    <circle id="dls14" cx="48" cy="52" r="32" fill="none" stroke="#F59E0B" stroke-width="3" stroke-dasharray="201" stroke-dashoffset="201" style="transition:stroke-dashoffset 0.5s ease"/>
+    <line id="dls15" x1="0" y1="178" x2="380" y2="178" stroke="#16A34A" stroke-width="3" stroke-dasharray="382" stroke-dashoffset="382" style="transition:stroke-dashoffset 0.5s ease"/>
+  `, strokes:['dls1','dls2','dls3','dls4','dls5','dls6','dls7','dls8','dls9','dls10','dls11','dls12','dls13','dls14','dls15'],
+     colors:['dl_sky','dl_clouds','dl_sun','dl_sunrays','dl_volcano','dl_lava','dl_ground','dl_ground2','dl_ferns_back','dl_ferns_front','dl_pterodactyl','dl_trex_body','dl_trex_neck','dl_trex_detail','dl_trex_legs','dl_trex_spikes','dl_lava','dl_clouds','dl_ferns_front','dl_ferns_back','dl_pterodactyl','dl_trex_detail','dl_trex_spikes','dl_sunrays','dl_trex_legs','dl_trex_neck','dl_trex_body','dl_sun','dl_ground2','dl_ground','dl_volcano','dl_clouds','dl_sky','dl_sunrays','dl_lava'] },
+
+  // ── NEW-5. COZY NIGHT HOUSE ──────────────────
+  { name:'nighthouse', svg:`
+    <rect id="nh_sky" x="0" y="0" width="380" height="300" fill="#1E1B4B" opacity="0"/>
+    <g id="nh_stars" opacity="0" fill="#FDE68A">
+      <circle cx="28" cy="22" r="2.5"/><circle cx="72" cy="12" r="2"/><circle cx="118" cy="30" r="2.5"/>
+      <circle cx="165" cy="16" r="2"/><circle cx="210" cy="28" r="2"/><circle cx="255" cy="10" r="2.5"/>
+      <circle cx="298" cy="22" r="2"/><circle cx="348" cy="15" r="2.5"/>
+      <circle cx="42" cy="65" r="1.5"/><circle cx="95" cy="55" r="2"/><circle cx="355" cy="62" r="1.5"/>
+      <circle cx="22" cy="110" r="1.5"/><circle cx="362" cy="105" r="2"/>
+    </g>
+    <g id="nh_star_twinkles" opacity="0" fill="#FDE68A">
+      <polygon points="55,40 57,46 63,46 58,50 60,56 55,52 50,56 52,50 47,46 53,46"/>
+      <polygon points="310,35 312,41 318,41 313,45 315,51 310,47 305,51 307,45 302,41 308,41"/>
+    </g>
+    <circle id="nh_moon" cx="52" cy="68" r="42" fill="#FDE68A" opacity="0"/>
+    <circle id="nh_moon_cut" cx="66" cy="60" r="36" fill="#1E1B4B" opacity="0"/>
+    <g id="nh_ground" opacity="0">
+      <rect x="0" y="235" width="380" height="65" fill="#1E3A5F"/>
+    </g>
+    <g id="nh_snow" opacity="0">
+      <ellipse cx="190" cy="235" rx="200" ry="14" fill="white" opacity="0.9"/>
+      <rect x="0" y="235" width="380" height="10" fill="white" opacity="0.7"/>
+    </g>
+    <g id="nh_fence" opacity="0">
+      <rect x="18" y="215" width="6" height="32" rx="2" fill="white" opacity="0.8"/>
+      <rect x="36" y="215" width="6" height="32" rx="2" fill="white" opacity="0.8"/>
+      <rect x="54" y="215" width="6" height="32" rx="2" fill="white" opacity="0.8"/>
+      <rect x="286" y="215" width="6" height="32" rx="2" fill="white" opacity="0.8"/>
+      <rect x="304" y="215" width="6" height="32" rx="2" fill="white" opacity="0.8"/>
+      <rect x="322" y="215" width="6" height="32" rx="2" fill="white" opacity="0.8"/>
+      <rect x="340" y="215" width="6" height="32" rx="2" fill="white" opacity="0.8"/>
+      <rect x="14" y="225" width="50" height="5" rx="2" fill="white" opacity="0.7"/>
+      <rect x="282" y="225" width="70" height="5" rx="2" fill="white" opacity="0.7"/>
+    </g>
+    <g id="nh_trees" opacity="0">
+      <polygon points="48,205 22,235 74,235" fill="#1E3A5F"/>
+      <polygon points="48,183" stroke="none"/>
+      <polygon points="48,183 28,215 68,215" fill="#1D4ED8"/>
+      <rect x="44" y="235" width="8" height="12" rx="2" fill="#92400E"/>
+      <polygon points="332,205 306,235 358,235" fill="#1E3A5F"/>
+      <polygon points="332,183 312,215 352,215" fill="#1D4ED8"/>
+      <rect x="328" y="235" width="8" height="12" rx="2" fill="#92400E"/>
+    </g>
+    <g id="nh_tree_snow" opacity="0">
+      <ellipse cx="48" cy="205" rx="26" ry="8" fill="white" opacity="0.85"/>
+      <ellipse cx="332" cy="205" rx="26" ry="8" fill="white" opacity="0.85"/>
+    </g>
+    <g id="nh_house_body" opacity="0">
+      <rect x="100" y="165" width="180" height="90" rx="4" fill="#1E3A5F"/>
+      <rect x="100" y="165" width="180" height="90" rx="4" fill="#1D4ED8" opacity="0.25"/>
+    </g>
+    <g id="nh_roof" opacity="0">
+      <polygon points="190,100 85,170 295,170" fill="#B91C1C"/>
+      <polygon points="190,100 95,167 285,167" fill="#DC2626"/>
+      <rect x="172" y="100" width="36" height="12" rx="3" fill="#92400E"/>
+    </g>
+    <g id="nh_roof_snow" opacity="0">
+      <path d="M85,170 Q140,160 190,157 Q240,160 295,170" fill="white" opacity="0.85"/>
+      <ellipse cx="190" cy="102" rx="22" ry="7" fill="white" opacity="0.8"/>
+    </g>
+    <g id="nh_windows_glow" opacity="0">
+      <ellipse cx="140" cy="200" rx="32" ry="24" fill="#FCD34D" opacity="0.18"/>
+      <ellipse cx="240" cy="200" rx="32" ry="24" fill="#FCD34D" opacity="0.18"/>
+    </g>
+    <g id="nh_windows" opacity="0">
+      <rect x="116" y="183" width="48" height="40" rx="5" fill="#FCD34D"/>
+      <rect x="216" y="183" width="48" height="40" rx="5" fill="#FCD34D"/>
+      <line x1="140" y1="183" x2="140" y2="223" stroke="#D97706" stroke-width="2.5"/>
+      <line x1="116" y1="203" x2="164" y2="203" stroke="#D97706" stroke-width="2.5"/>
+      <line x1="240" y1="183" x2="240" y2="223" stroke="#D97706" stroke-width="2.5"/>
+      <line x1="216" y1="203" x2="264" y2="203" stroke="#D97706" stroke-width="2.5"/>
+    </g>
+    <g id="nh_door" opacity="0">
+      <rect x="167" y="200" width="46" height="55" rx="5" fill="#92400E"/>
+      <rect x="173" y="205" width="34" height="45" rx="3" fill="#B45309"/>
+      <circle cx="200" cy="228" r="4" fill="#FCD34D"/>
+    </g>
+    <g id="nh_chimney_smoke" opacity="0">
+      <path d="M208,100 Q202,86 208,72 Q214,58 208,44" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+      <path d="M218,97 Q224,82 218,66 Q212,50 220,36" fill="none" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+    </g>
+    <g id="nh_lights" opacity="0">
+      <circle cx="100" cy="168" r="4" fill="#EF4444"/><circle cx="115" cy="165" r="4" fill="#FCD34D"/>
+      <circle cx="130" cy="163" r="4" fill="#34D399"/><circle cx="145" cy="162" r="4" fill="#60A5FA"/>
+      <circle cx="160" cy="162" r="4" fill="#F472B6"/><circle cx="175" cy="163" r="4" fill="#EF4444"/>
+      <circle cx="205" cy="163" r="4" fill="#FCD34D"/><circle cx="220" cy="162" r="4" fill="#34D399"/>
+      <circle cx="235" cy="162" r="4" fill="#60A5FA"/><circle cx="250" cy="163" r="4" fill="#F472B6"/>
+      <circle cx="265" cy="165" r="4" fill="#EF4444"/><circle cx="280" cy="168" r="4" fill="#FCD34D"/>
+    </g>
+    <g id="nh_wreath" opacity="0">
+      <circle cx="190" cy="176" r="14" fill="#16A34A"/>
+      <circle cx="190" cy="176" r="8" fill="#1E3A5F"/>
+      <circle cx="190" cy="162" r="4" fill="#EF4444"/>
+      <circle cx="200" cy="166" r="3" fill="#EF4444"/>
+      <circle cx="180" cy="166" r="3" fill="#EF4444"/>
+    </g>
+    <g id="nh_snowflakes" opacity="0" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.65">
+      <line x1="105" y1="135" x2="105" y2="147"/><line x1="99" y1="141" x2="111" y2="141"/>
+      <line x1="100" y1="136" x2="110" y2="146"/><line x1="110" y1="136" x2="100" y2="146"/>
+      <line x1="270" y1="120" x2="270" y2="132"/><line x1="264" y1="126" x2="276" y2="126"/>
+      <line x1="265" y1="121" x2="275" y2="131"/><line x1="275" y1="121" x2="265" y2="131"/>
+    </g>
+    <polygon id="nhs1" points="190,100 85,170 295,170" fill="none" stroke="#991B1B" stroke-width="4" stroke-dasharray="512" stroke-dashoffset="512" style="transition:stroke-dashoffset 0.7s ease"/>
+    <rect id="nhs2" x="100" y="165" width="180" height="90" rx="4" fill="none" stroke="#1E3A8A" stroke-width="4" stroke-dasharray="548" stroke-dashoffset="548" style="transition:stroke-dashoffset 0.7s ease"/>
+    <rect id="nhs3" x="116" y="183" width="48" height="40" rx="5" fill="none" stroke="#D97706" stroke-width="3" stroke-dasharray="180" stroke-dashoffset="180" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="nhs4" x="216" y="183" width="48" height="40" rx="5" fill="none" stroke="#D97706" stroke-width="3" stroke-dasharray="180" stroke-dashoffset="180" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="nhs5" x="167" y="200" width="46" height="55" rx="5" fill="none" stroke="#78350F" stroke-width="3.5" stroke-dasharray="210" stroke-dashoffset="210" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="nhs6" x="172" y="100" width="36" height="12" rx="3" fill="none" stroke="#92400E" stroke-width="2.5" stroke-dasharray="100" stroke-dashoffset="100" style="transition:stroke-dashoffset 0.3s ease"/>
+    <circle id="nhs7" cx="52" cy="68" r="42" fill="none" stroke="#F59E0B" stroke-width="3" stroke-dasharray="264" stroke-dashoffset="264" style="transition:stroke-dashoffset 0.5s ease"/>
+    <polygon id="nhs8" points="48,205 22,235 74,235" fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-dasharray="148" stroke-dashoffset="148" style="transition:stroke-dashoffset 0.4s ease"/>
+    <polygon id="nhs9" points="332,205 306,235 358,235" fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-dasharray="148" stroke-dashoffset="148" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="nhs10" cx="190" cy="176" r="14" fill="none" stroke="#15803D" stroke-width="2.5" stroke-dasharray="88" stroke-dashoffset="88" style="transition:stroke-dashoffset 0.3s ease"/>
+    <line id="nhs11" x1="14" y1="225" x2="64" y2="225" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="52" stroke-dashoffset="52" style="transition:stroke-dashoffset 0.3s ease"/>
+    <line id="nhs12" x1="282" y1="225" x2="352" y2="225" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="72" stroke-dashoffset="72" style="transition:stroke-dashoffset 0.3s ease"/>
+    <line id="nhs13" x1="0" y1="245" x2="380" y2="245" stroke="white" stroke-width="3" stroke-linecap="round" stroke-dasharray="382" stroke-dashoffset="382" style="transition:stroke-dashoffset 0.5s ease"/>
+    <ellipse id="nhs14" cx="140" cy="200" rx="32" ry="24" fill="none" stroke="#D97706" stroke-width="1.5" stroke-dasharray="182" stroke-dashoffset="182" opacity="0.4" style="transition:stroke-dashoffset 0.4s ease"/>
+    <ellipse id="nhs15" cx="240" cy="200" rx="32" ry="24" fill="none" stroke="#D97706" stroke-width="1.5" stroke-dasharray="182" stroke-dashoffset="182" opacity="0.4" style="transition:stroke-dashoffset 0.4s ease"/>
+  `, strokes:['nhs1','nhs2','nhs3','nhs4','nhs5','nhs6','nhs7','nhs8','nhs9','nhs10','nhs11','nhs12','nhs13','nhs14','nhs15'],
+     colors:['nh_sky','nh_stars','nh_star_twinkles','nh_moon','nh_moon_cut','nh_ground','nh_snow','nh_fence','nh_trees','nh_tree_snow','nh_house_body','nh_roof','nh_roof_snow','nh_windows_glow','nh_windows','nh_door','nh_chimney_smoke','nh_lights','nh_wreath','nh_snowflakes','nh_star_twinkles','nh_tree_snow','nh_windows_glow','nh_chimney_smoke','nh_snowflakes','nh_lights','nh_wreath','nh_door','nh_windows','nh_roof_snow','nh_roof','nh_house_body','nh_trees','nh_fence','nh_snow'] },
+
+
+
+
+  // ── 1. DINOSAUR ──────────────────────────────
+  {
+    name: 'dinosaur',
+    svg: `
+      <!-- COLORS -->
+      <!-- Sky -->
+      <rect id="d_c1" x="0" y="0" width="380" height="300" fill="#BFDBFE" opacity="0"/>
+      <!-- Ground -->
+      <ellipse id="d_c2" cx="190" cy="292" rx="175" ry="14" fill="#86EFAC" opacity="0"/>
+      <!-- Body -->
+      <ellipse id="d_c3" cx="185" cy="195" rx="95" ry="70" fill="#4ADE80" opacity="0"/>
+      <!-- Neck -->
+      <path id="d_c4" d="M220,140 C225,110 235,85 245,65 C255,45 265,35 270,40 C275,45 270,60 262,78 C254,96 248,118 242,140Z" fill="#4ADE80" opacity="0"/>
+      <!-- Head -->
+      <ellipse id="d_c5" cx="272" cy="52" rx="38" ry="28" fill="#4ADE80" opacity="0"/>
+      <!-- Snout -->
+      <path id="d_c6" d="M295,48 C308,44 320,46 324,54 C328,62 322,72 308,74 C298,76 288,70 286,62Z" fill="#86EFAC" opacity="0"/>
+      <!-- Belly -->
+      <ellipse id="d_c7" cx="175" cy="210" rx="58" ry="46" fill="#86EFAC" opacity="0"/>
+      <!-- Tail -->
+      <path id="d_c8" d="M92,220 C68,228 44,238 28,252 C18,260 16,272 26,272 C40,272 62,258 82,248 C102,238 116,228 120,218Z" fill="#4ADE80" opacity="0"/>
+      <!-- Legs -->
+      <rect id="d_c9" x="134" y="248" width="32" height="52" rx="12" fill="#22C55E" opacity="0"/>
+      <rect id="d_c10" x="196" y="252" width="32" height="48" rx="12" fill="#22C55E" opacity="0"/>
+      <!-- Arms -->
+      <path id="d_c11" d="M258,168 C268,162 278,158 284,164 C290,170 286,182 274,186 C264,190 252,184 252,176Z" fill="#22C55E" opacity="0"/>
+      <!-- Spikes -->
+      <polygon id="d_c12" points="210,128 218,100 226,128" fill="#FB923C" opacity="0"/>
+      <polygon id="d_c13" points="224,120 234,88 244,118" fill="#FB923C" opacity="0"/>
+      <polygon id="d_c14" points="238,118 248,86 258,116" fill="#FB923C" opacity="0"/>
+      <!-- Eye -->
+      <circle id="d_c15" cx="264" cy="46" r="9" fill="#1E3A5F" opacity="0"/>
+      <circle id="d_c16" cx="267" cy="43" r="3" fill="white" opacity="0"/>
+      <!-- Nostril -->
+      <circle id="d_c17" cx="316" cy="56" r="4" fill="#16A34A" opacity="0"/>
+      <!-- Smile -->
+      <path id="d_c18" d="M296,68 Q308,78 318,68" fill="none" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round" opacity="0"/>
+      <!-- Toe nails -->
+      <path id="d_c19" d="M138,296 Q144,304 150,296 M152,298 Q156,306 160,298 M162,296 Q166,304 170,296" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" opacity="0"/>
+      <path id="d_c20" d="M200,296 Q206,304 212,296 M214,298 Q218,306 222,298 M224,296 Q228,304 232,296" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" opacity="0"/>
+      <!-- Clouds -->
+      <g id="d_c21" opacity="0">
+        <ellipse cx="52" cy="48" rx="26" ry="16" fill="white"/>
+        <ellipse cx="68" cy="38" rx="18" ry="14" fill="white"/>
+        <ellipse cx="36" cy="42" rx="16" ry="12" fill="white"/>
+      </g>
+      <g id="d_c22" opacity="0">
+        <ellipse cx="330" cy="44" rx="24" ry="14" fill="white"/>
+        <ellipse cx="346" cy="34" rx="17" ry="13" fill="white"/>
+        <ellipse cx="316" cy="38" rx="15" ry="11" fill="white"/>
+      </g>
+
+      <!-- STROKES -->
+      <!-- Body outline -->
+      <ellipse id="d_s1" cx="185" cy="195" rx="95" ry="70" fill="none" stroke="#1a1a1a" stroke-width="4" stroke-dasharray="520" stroke-dashoffset="520" style="transition:stroke-dashoffset 0.6s ease"/>
+      <!-- Neck -->
+      <path id="d_s2" d="M220,140 C225,110 235,85 245,65 C255,45 265,35 270,40 C275,45 270,60 262,78 C254,96 248,118 242,140Z" fill="none" stroke="#1a1a1a" stroke-width="4" stroke-dasharray="270" stroke-dashoffset="270" style="transition:stroke-dashoffset 0.5s ease"/>
+      <!-- Head -->
+      <ellipse id="d_s3" cx="272" cy="52" rx="38" ry="28" fill="none" stroke="#1a1a1a" stroke-width="4" stroke-dasharray="212" stroke-dashoffset="212" style="transition:stroke-dashoffset 0.5s ease"/>
+      <!-- Snout -->
+      <path id="d_s4" d="M295,48 C308,44 320,46 324,54 C328,62 322,72 308,74 C298,76 288,70 286,62Z" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-dasharray="120" stroke-dashoffset="120" style="transition:stroke-dashoffset 0.4s ease"/>
+      <!-- Belly -->
+      <ellipse id="d_s5" cx="175" cy="210" rx="58" ry="46" fill="none" stroke="#1a1a1a" stroke-width="2.5" stroke-dasharray="330" stroke-dashoffset="330" style="transition:stroke-dashoffset 0.5s ease"/>
+      <!-- Tail -->
+      <path id="d_s6" d="M92,220 C68,228 44,238 28,252 C18,260 16,272 26,272 C40,272 62,258 82,248 C102,238 116,228 120,218Z" fill="none" stroke="#1a1a1a" stroke-width="3.5" stroke-dasharray="250" stroke-dashoffset="250" style="transition:stroke-dashoffset 0.5s ease"/>
+      <!-- Legs -->
+      <rect id="d_s7" x="134" y="248" width="32" height="52" rx="12" fill="none" stroke="#1a1a1a" stroke-width="3.5" stroke-dasharray="180" stroke-dashoffset="180" style="transition:stroke-dashoffset 0.4s ease"/>
+      <rect id="d_s8" x="196" y="252" width="32" height="48" rx="12" fill="none" stroke="#1a1a1a" stroke-width="3.5" stroke-dasharray="174" stroke-dashoffset="174" style="transition:stroke-dashoffset 0.4s ease"/>
+      <!-- Arms -->
+      <path id="d_s9" d="M258,168 C268,162 278,158 284,164 C290,170 286,182 274,186 C264,190 252,184 252,176Z" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-dasharray="110" stroke-dashoffset="110" style="transition:stroke-dashoffset 0.4s ease"/>
+      <!-- Spikes -->
+      <polygon id="d_s10" points="210,128 218,100 226,128" fill="none" stroke="#1a1a1a" stroke-width="2.5" stroke-dasharray="90" stroke-dashoffset="90" style="transition:stroke-dashoffset 0.3s ease"/>
+      <polygon id="d_s11" points="224,120 234,88 244,118" fill="none" stroke="#1a1a1a" stroke-width="2.5" stroke-dasharray="96" stroke-dashoffset="96" style="transition:stroke-dashoffset 0.3s ease"/>
+      <polygon id="d_s12" points="238,118 248,86 258,116" fill="none" stroke="#1a1a1a" stroke-width="2.5" stroke-dasharray="96" stroke-dashoffset="96" style="transition:stroke-dashoffset 0.3s ease"/>
+      <!-- Eye -->
+      <circle id="d_s13" cx="264" cy="46" r="9" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-dasharray="57" stroke-dashoffset="57" style="transition:stroke-dashoffset 0.3s ease"/>
+      <!-- Smile -->
+      <path id="d_s14" d="M296,68 Q308,78 318,68" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" stroke-dasharray="30" stroke-dashoffset="30" style="transition:stroke-dashoffset 0.3s ease"/>
+      <!-- Toe lines -->
+      <path id="d_s15" d="M138,296 Q144,304 150,296 M152,298 Q156,306 160,298 M162,296 Q166,304 170,296" fill="none" stroke="#1a1a1a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="60" stroke-dashoffset="60" style="transition:stroke-dashoffset 0.3s ease"/>
+      <path id="d_s16" d="M200,296 Q206,304 212,296 M214,298 Q218,306 222,298 M224,296 Q228,304 232,296" fill="none" stroke="#1a1a1a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="60" stroke-dashoffset="60" style="transition:stroke-dashoffset 0.3s ease"/>
+      <!-- Ground line -->
+      <line id="d_s17" x1="15" y1="285" x2="365" y2="285" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" stroke-dasharray="352" stroke-dashoffset="352" style="transition:stroke-dashoffset 0.5s ease"/>
+      <!-- Cloud outlines -->
+      <ellipse id="d_s18" cx="52" cy="48" rx="26" ry="16" fill="none" stroke="#aaa" stroke-width="2" stroke-dasharray="134" stroke-dashoffset="134" style="transition:stroke-dashoffset 0.4s ease"/>
+      <ellipse id="d_s19" cx="330" cy="44" rx="24" ry="14" fill="none" stroke="#aaa" stroke-width="2" stroke-dasharray="122" stroke-dashoffset="122" style="transition:stroke-dashoffset 0.4s ease"/>
+    `,
+    colors: ['d_c1','d_c2','d_c3','d_c4','d_c5','d_c6','d_c7','d_c8','d_c9','d_c10','d_c11','d_c12','d_c13','d_c14','d_c15','d_c16','d_c17','d_c18','d_c19','d_c20','d_c21','d_c22'],
+    strokes: ['d_s1','d_s2','d_s3','d_s4','d_s5','d_s6','d_s7','d_s8','d_s9','d_s10','d_s11','d_s12','d_s13','d_s14','d_s15','d_s16','d_s17','d_s18','d_s19'],
+  },
+
+  // ── 2. ROCKET ────────────────────────────────
+  {
+    name: 'rocket',
+    svg: `
+      <!-- COLORS -->
+      <!-- Space bg — revealed first via strokes array -->
+      <rect id="r_c1" x="0" y="0" width="380" height="300" fill="#1E1B4B" opacity="0"/>
+      <!-- Stars -->
+      <g id="r_c2" opacity="0" fill="#FDE68A">
+        <circle cx="30" cy="30" r="2.5"/><circle cx="80" cy="18" r="2"/><circle cx="140" cy="40" r="2.5"/>
+        <circle cx="20" cy="90" r="2"/><circle cx="60" cy="70" r="3"/><circle cx="340" cy="25" r="2.5"/>
+        <circle cx="360" cy="65" r="2"/><circle cx="310" cy="50" r="3"/><circle cx="355" cy="110" r="2"/>
+        <circle cx="25" cy="150" r="2.5"/><circle cx="50" cy="200" r="2"/><circle cx="360" cy="170" r="2.5"/>
+      </g>
+      <!-- Flame outer -->
+      <path id="r_c3" d="M168,260 C158,278 152,296 190,300 C228,296 222,278 212,260Z" fill="#F97316" opacity="0"/>
+      <!-- Flame inner -->
+      <path id="r_c4" d="M176,262 C170,278 168,292 190,295 C212,292 210,278 204,262Z" fill="#FDE68A" opacity="0"/>
+      <!-- Rocket body -->
+      <rect id="r_c5" x="158" y="120" width="64" height="148" rx="10" fill="#EF4444" opacity="0"/>
+      <!-- Window circle -->
+      <circle id="r_c6" cx="190" cy="180" r="28" fill="#BFDBFE" opacity="0"/>
+      <circle id="r_c7" cx="190" cy="180" r="20" fill="#93C5FD" opacity="0"/>
+      <!-- Nose cone -->
+      <path id="r_c8" d="M158,122 Q190,30 222,122Z" fill="#DC2626" opacity="0"/>
+      <!-- Left fin -->
+      <path id="r_c9" d="M158,220 L128,268 L158,258Z" fill="#DC2626" opacity="0"/>
+      <!-- Right fin -->
+      <path id="r_c10" d="M222,220 L252,268 L222,258Z" fill="#DC2626" opacity="0"/>
+      <!-- Body stripe -->
+      <rect id="r_c11" x="158" y="210" width="64" height="18" fill="#FDE68A" opacity="0"/>
+      <!-- Window shine -->
+      <circle id="r_c12" cx="183" cy="172" r="7" fill="white" opacity="0"/>
+      <!-- Planet 1 -->
+      <circle id="r_c13" cx="52" cy="240" r="32" fill="#A78BFA" opacity="0"/>
+      <ellipse id="r_c14" cx="52" cy="240" rx="48" ry="10" fill="none" stroke="#C4B5FD" stroke-width="4" opacity="0"/>
+      <!-- Planet 2 small -->
+      <circle id="r_c15" cx="338" cy="230" r="20" fill="#FB923C" opacity="0"/>
+      <!-- Stars sparkle -->
+      <g id="r_c16" opacity="0" fill="white">
+        <polygon points="100,130 102,136 108,136 103,140 105,146 100,142 95,146 97,140 92,136 98,136"/>
+        <polygon points="288,100 290,106 296,106 291,110 293,116 288,112 283,116 285,110 280,106 286,106"/>
+      </g>
+
+      <!-- STROKES — use dark outlines so they show on white canvas before bg appears -->
+      <!-- Rocket body -->
+      <rect id="r_s1" x="158" y="120" width="64" height="148" rx="10" fill="none" stroke="#1E1B4B" stroke-width="3.5" stroke-dasharray="436" stroke-dashoffset="436" style="transition:stroke-dashoffset 0.6s ease"/>
+      <!-- Nose cone -->
+      <path id="r_s2" d="M158,122 Q190,30 222,122Z" fill="none" stroke="#1E1B4B" stroke-width="3.5" stroke-dasharray="240" stroke-dashoffset="240" style="transition:stroke-dashoffset 0.5s ease"/>
+      <!-- Window -->
+      <circle id="r_s3" cx="190" cy="180" r="28" fill="none" stroke="#1E1B4B" stroke-width="3.5" stroke-dasharray="176" stroke-dashoffset="176" style="transition:stroke-dashoffset 0.5s ease"/>
+      <circle id="r_s4" cx="190" cy="180" r="20" fill="none" stroke="#3B82F6" stroke-width="2" stroke-dasharray="126" stroke-dashoffset="126" style="transition:stroke-dashoffset 0.4s ease"/>
+      <!-- Left fin -->
+      <path id="r_s5" d="M158,220 L128,268 L158,258Z" fill="none" stroke="#1E1B4B" stroke-width="3.5" stroke-dasharray="156" stroke-dashoffset="156" style="transition:stroke-dashoffset 0.4s ease"/>
+      <!-- Right fin -->
+      <path id="r_s6" d="M222,220 L252,268 L222,258Z" fill="none" stroke="#1E1B4B" stroke-width="3.5" stroke-dasharray="156" stroke-dashoffset="156" style="transition:stroke-dashoffset 0.4s ease"/>
+      <!-- Stripe -->
+      <rect id="r_s7" x="158" y="210" width="64" height="18" fill="none" stroke="#1E1B4B" stroke-width="2.5" stroke-dasharray="168" stroke-dashoffset="168" style="transition:stroke-dashoffset 0.4s ease"/>
+      <!-- Flame outline -->
+      <path id="r_s8" d="M168,260 C158,278 152,296 190,300 C228,296 222,278 212,260Z" fill="none" stroke="#EA580C" stroke-width="3" stroke-dasharray="140" stroke-dashoffset="140" style="transition:stroke-dashoffset 0.4s ease"/>
+      <!-- Planet outlines -->
+      <circle id="r_s9" cx="52" cy="240" r="32" fill="none" stroke="#7C3AED" stroke-width="3" stroke-dasharray="201" stroke-dashoffset="201" style="transition:stroke-dashoffset 0.5s ease"/>
+      <ellipse id="r_s10" cx="52" cy="240" rx="48" ry="10" fill="none" stroke="#7C3AED" stroke-width="3" stroke-dasharray="186" stroke-dashoffset="186" style="transition:stroke-dashoffset 0.4s ease"/>
+      <circle id="r_s11" cx="338" cy="230" r="20" fill="none" stroke="#EA580C" stroke-width="3" stroke-dasharray="126" stroke-dashoffset="126" style="transition:stroke-dashoffset 0.4s ease"/>
+      <!-- Sparkle stars -->
+      <polygon id="r_s12" points="100,130 102,136 108,136 103,140 105,146 100,142 95,146 97,140 92,136 98,136" fill="none" stroke="#F59E0B" stroke-width="2" stroke-dasharray="80" stroke-dashoffset="80" style="transition:stroke-dashoffset 0.3s ease"/>
+      <polygon id="r_s13" points="288,100 290,106 296,106 291,110 293,116 288,112 283,116 285,110 280,106 286,106" fill="none" stroke="#F59E0B" stroke-width="2" stroke-dasharray="80" stroke-dashoffset="80" style="transition:stroke-dashoffset 0.3s ease"/>
+    `,
+    colors: ['r_c1','r_c2','r_c3','r_c4','r_c5','r_c6','r_c7','r_c8','r_c9','r_c10','r_c11','r_c12','r_c13','r_c14','r_c15','r_c16'],
+    strokes: ['r_s1','r_s2','r_s3','r_s4','r_s5','r_s6','r_s7','r_s8','r_s9','r_s10','r_s11','r_s12','r_s13'],
+  },
+
+  // ── 3. PIZZA ─────────────────────────────────
+  {
+    name: 'pizza',
+    svg: `
+      <!-- COLORS -->
+      <!-- BG -->
+      <rect id="p_c1" x="0" y="0" width="380" height="300" fill="#FEF9C3" opacity="0"/>
+      <!-- Crust (outer ring) -->
+      <circle id="p_c2" cx="190" cy="152" r="130" fill="#D97706" opacity="0"/>
+      <!-- Sauce -->
+      <circle id="p_c3" cx="190" cy="152" r="112" fill="#EF4444" opacity="0"/>
+      <!-- Cheese -->
+      <circle id="p_c4" cx="190" cy="152" r="104" fill="#FCD34D" opacity="0"/>
+      <!-- Slice lines (divide into 6 slices) -->
+      <!-- Pepperoni top-left -->
+      <circle id="p_c5" cx="158" cy="100" r="18" fill="#DC2626" opacity="0"/>
+      <circle id="p_c6" cx="158" cy="100" r="11" fill="#B91C1C" opacity="0"/>
+      <!-- Pepperoni top-right -->
+      <circle id="p_c7" cx="224" cy="108" r="16" fill="#DC2626" opacity="0"/>
+      <circle id="p_c8" cx="224" cy="108" r="10" fill="#B91C1C" opacity="0"/>
+      <!-- Pepperoni middle-left -->
+      <circle id="p_c9" cx="128" cy="162" r="17" fill="#DC2626" opacity="0"/>
+      <circle id="p_c10" cx="128" cy="162" r="10" fill="#B91C1C" opacity="0"/>
+      <!-- Pepperoni middle-right -->
+      <circle id="p_c11" cx="252" cy="158" r="17" fill="#DC2626" opacity="0"/>
+      <circle id="p_c12" cx="252" cy="158" r="10" fill="#B91C1C" opacity="0"/>
+      <!-- Pepperoni bottom-center -->
+      <circle id="p_c13" cx="190" cy="208" r="18" fill="#DC2626" opacity="0"/>
+      <circle id="p_c14" cx="190" cy="208" r="11" fill="#B91C1C" opacity="0"/>
+      <!-- Pepperoni center -->
+      <circle id="p_c15" cx="190" cy="148" r="14" fill="#DC2626" opacity="0"/>
+      <circle id="p_c16" cx="190" cy="148" r="8" fill="#B91C1C" opacity="0"/>
+      <!-- Green pepper bits -->
+      <g id="p_c17" opacity="0" fill="#16A34A">
+        <ellipse cx="172" cy="136" rx="9" ry="5" transform="rotate(-30,172,136)"/>
+        <ellipse cx="210" cy="180" rx="9" ry="5" transform="rotate(20,210,180)"/>
+        <ellipse cx="162" cy="196" rx="8" ry="4" transform="rotate(-10,162,196)"/>
+        <ellipse cx="218" cy="132" rx="8" ry="4" transform="rotate(40,218,132)"/>
+      </g>
+      <!-- Mushroom slices -->
+      <g id="p_c18" opacity="0">
+        <ellipse cx="148" cy="130" rx="10" ry="7" fill="#D4A574"/>
+        <rect x="143" y="130" width="10" height="8" rx="2" fill="#E8C99A"/>
+        <ellipse cx="234" cy="185" rx="9" ry="6" fill="#D4A574"/>
+        <rect x="229" y="185" width="10" height="7" rx="2" fill="#E8C99A"/>
+      </g>
+      <!-- Crust bumps (little bubbles on the crust ring) -->
+      <g id="p_c19" opacity="0" fill="#F59E0B">
+        <circle cx="190" cy="24" r="7"/>
+        <circle cx="225" cy="30" r="6"/>
+        <circle cx="255" cy="48" r="7"/>
+        <circle cx="275" cy="72" r="6"/>
+        <circle cx="155" cy="30" r="6"/>
+        <circle cx="125" cy="48" r="7"/>
+        <circle cx="105" cy="72" r="6"/>
+        <circle cx="310" cy="115" r="5"/>
+        <circle cx="70" cy="115" r="5"/>
+        <circle cx="300" cy="190" r="6"/>
+        <circle cx="80" cy="190" r="6"/>
+        <circle cx="260" cy="252" r="6"/>
+        <circle cx="120" cy="252" r="6"/>
+        <circle cx="190" cy="280" r="7"/>
+      </g>
+      <!-- Steam wisps -->
+      <g id="p_c20" opacity="0">
+        <path d="M170,18 C168,10 174,4 172,-4" fill="none" stroke="#ddd" stroke-width="3" stroke-linecap="round"/>
+        <path d="M190,14 C188,6 194,0 192,-8" fill="none" stroke="#ddd" stroke-width="3" stroke-linecap="round"/>
+        <path d="M210,18 C208,10 214,4 212,-4" fill="none" stroke="#ddd" stroke-width="3" stroke-linecap="round"/>
+      </g>
+
+      <!-- STROKES -->
+      <!-- Outer crust circle -->
+      <circle id="p_s1" cx="190" cy="152" r="130" fill="none" stroke="#92400E" stroke-width="5" stroke-dasharray="817" stroke-dashoffset="817" style="transition:stroke-dashoffset 0.7s ease"/>
+      <!-- Inner sauce edge -->
+      <circle id="p_s2" cx="190" cy="152" r="112" fill="none" stroke="#92400E" stroke-width="2.5" stroke-dasharray="704" stroke-dashoffset="704" style="transition:stroke-dashoffset 0.6s ease"/>
+      <!-- Slice lines -->
+      <line id="p_s3" x1="190" y1="22" x2="190" y2="282" stroke="#92400E" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="260" stroke-dashoffset="260" style="transition:stroke-dashoffset 0.5s ease"/>
+      <line id="p_s4" x1="78" y1="87" x2="302" y2="217" stroke="#92400E" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="260" stroke-dashoffset="260" style="transition:stroke-dashoffset 0.5s ease"/>
+      <line id="p_s5" x1="302" y1="87" x2="78" y2="217" stroke="#92400E" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="260" stroke-dashoffset="260" style="transition:stroke-dashoffset 0.5s ease"/>
+      <!-- Pepperoni outlines -->
+      <circle id="p_s6" cx="158" cy="100" r="18" fill="none" stroke="#92400E" stroke-width="2.5" stroke-dasharray="113" stroke-dashoffset="113" style="transition:stroke-dashoffset 0.3s ease"/>
+      <circle id="p_s7" cx="224" cy="108" r="16" fill="none" stroke="#92400E" stroke-width="2.5" stroke-dasharray="101" stroke-dashoffset="101" style="transition:stroke-dashoffset 0.3s ease"/>
+      <circle id="p_s8" cx="128" cy="162" r="17" fill="none" stroke="#92400E" stroke-width="2.5" stroke-dasharray="107" stroke-dashoffset="107" style="transition:stroke-dashoffset 0.3s ease"/>
+      <circle id="p_s9" cx="252" cy="158" r="17" fill="none" stroke="#92400E" stroke-width="2.5" stroke-dasharray="107" stroke-dashoffset="107" style="transition:stroke-dashoffset 0.3s ease"/>
+      <circle id="p_s10" cx="190" cy="208" r="18" fill="none" stroke="#92400E" stroke-width="2.5" stroke-dasharray="113" stroke-dashoffset="113" style="transition:stroke-dashoffset 0.3s ease"/>
+      <circle id="p_s11" cx="190" cy="148" r="14" fill="none" stroke="#92400E" stroke-width="2.5" stroke-dasharray="88" stroke-dashoffset="88" style="transition:stroke-dashoffset 0.3s ease"/>
+      <!-- Steam -->
+      <path id="p_s12" d="M170,18 C168,10 174,4 172,-2 M190,14 C188,6 194,0 192,-6 M210,18 C208,10 214,4 212,-2" fill="none" stroke="#ccc" stroke-width="3" stroke-linecap="round" stroke-dasharray="60" stroke-dashoffset="60" style="transition:stroke-dashoffset 0.4s ease"/>
+    `,
+    colors: ['p_c1','p_c2','p_c3','p_c4','p_c5','p_c6','p_c7','p_c8','p_c9','p_c10','p_c11','p_c12','p_c13','p_c14','p_c15','p_c16','p_c17','p_c18','p_c19','p_c20'],
+    strokes: ['p_s1','p_s2','p_s3','p_s4','p_s5','p_s6','p_s7','p_s8','p_s9','p_s10','p_s11','p_s12'],
+  },
+
+  // ── 4. UNICORN ───────────────────────────────
+  { name:'unicorn', svg:`
+    <rect id="uc1" x="0" y="0" width="380" height="300" fill="#E0F2FE" opacity="0"/>
+    <path id="uc2" d="M55,82 Q120,28 185,82" fill="none" stroke="#F472B6" stroke-width="12" stroke-linecap="round" opacity="0"/>
+    <path id="uc3" d="M55,82 Q120,40 185,82" fill="none" stroke="#FACC15" stroke-width="8" stroke-linecap="round" opacity="0"/>
+    <path id="uc4" d="M55,82 Q120,52 185,82" fill="none" stroke="#34D399" stroke-width="5" stroke-linecap="round" opacity="0"/>
+    <path id="uc5" d="M55,82 Q120,62 185,82" fill="none" stroke="#60A5FA" stroke-width="3" stroke-linecap="round" opacity="0"/>
+    <g id="uc6" opacity="0"><ellipse cx="55" cy="55" rx="36" ry="20" fill="white"/><ellipse cx="74" cy="40" rx="24" ry="18" fill="white"/><ellipse cx="37" cy="46" rx="20" ry="15" fill="white"/></g>
+    <g id="uc7" opacity="0"><ellipse cx="318" cy="52" rx="33" ry="18" fill="white"/><ellipse cx="336" cy="38" rx="22" ry="16" fill="white"/><ellipse cx="301" cy="44" rx="18" ry="14" fill="white"/></g>
+    <ellipse id="uc8" cx="195" cy="210" rx="92" ry="62" fill="#FFF0FA" opacity="0"/>
+    <ellipse id="uc9" cx="262" cy="152" rx="42" ry="38" fill="#FFF0FA" opacity="0"/>
+    <polygon id="uc10" points="262,80 253,118 271,118" fill="#FCD34D" opacity="0"/>
+    <polygon id="uc11" points="300,122 315,98 318,126" fill="#FFF0FA" opacity="0"/>
+    <ellipse id="uc12" cx="276" cy="150" rx="7" ry="8" fill="#1E3A5F" opacity="0"/>
+    <circle id="uc13" cx="279" cy="147" r="3" fill="white" opacity="0"/>
+    <path id="uc14" d="M250,118 Q228,143 235,173 Q240,198 225,218" fill="none" stroke="#F472B6" stroke-width="8" stroke-linecap="round" opacity="0"/>
+    <path id="uc15" d="M250,118 Q222,150 232,186 Q238,213 218,226" fill="none" stroke="#A78BFA" stroke-width="5" stroke-linecap="round" opacity="0"/>
+    <path id="uc16" d="M250,118 Q218,156 228,194 Q234,218 212,230" fill="none" stroke="#FCD34D" stroke-width="3" stroke-linecap="round" opacity="0"/>
+    <rect id="uc17" x="148" y="258" width="22" height="48" rx="8" fill="#FFF0FA" opacity="0"/>
+    <rect id="uc18" x="177" y="258" width="22" height="48" rx="8" fill="#FFF0FA" opacity="0"/>
+    <rect id="uc19" x="206" y="256" width="22" height="46" rx="8" fill="#FFF0FA" opacity="0"/>
+    <rect id="uc20" x="235" y="253" width="22" height="44" rx="8" fill="#FFF0FA" opacity="0"/>
+    <rect id="uc21" x="147" y="293" width="24" height="13" rx="5" fill="#C084FC" opacity="0"/>
+    <rect id="uc22" x="176" y="293" width="24" height="13" rx="5" fill="#C084FC" opacity="0"/>
+    <rect id="uc23" x="205" y="289" width="24" height="13" rx="5" fill="#C084FC" opacity="0"/>
+    <rect id="uc24" x="234" y="286" width="24" height="13" rx="5" fill="#C084FC" opacity="0"/>
+    <line id="uc25" x1="18" y1="308" x2="362" y2="308" stroke="#86EFAC" stroke-width="3" stroke-linecap="round" opacity="0"/>
+    <g id="uc26" opacity="0" fill="#FDE68A"><circle cx="42" cy="175" r="5"/><circle cx="356" cy="165" r="5"/></g>
+    <ellipse id="us1" cx="195" cy="210" rx="92" ry="62" fill="none" stroke="#333" stroke-width="3.5" stroke-dasharray="490" stroke-dashoffset="490" style="transition:stroke-dashoffset 0.55s ease"/>
+    <ellipse id="us2" cx="262" cy="152" rx="42" ry="38" fill="none" stroke="#333" stroke-width="3.5" stroke-dasharray="253" stroke-dashoffset="253" style="transition:stroke-dashoffset 0.5s ease"/>
+    <polygon id="us3" points="262,80 253,118 271,118" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="125" stroke-dashoffset="125" style="transition:stroke-dashoffset 0.4s ease"/>
+    <polygon id="us4" points="300,122 315,98 318,126" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="80" stroke-dashoffset="80" style="transition:stroke-dashoffset 0.3s ease"/>
+    <ellipse id="us5" cx="276" cy="150" rx="7" ry="8" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="50" stroke-dashoffset="50" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="us6" d="M284,166 Q291,173 299,166" fill="none" stroke="#333" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="25" stroke-dashoffset="25" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="us7" x="148" y="258" width="22" height="48" rx="8" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="146" stroke-dashoffset="146" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="us8" x="177" y="258" width="22" height="48" rx="8" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="146" stroke-dashoffset="146" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="us9" x="206" y="256" width="22" height="46" rx="8" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="144" stroke-dashoffset="144" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="us10" x="235" y="253" width="22" height="44" rx="8" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="142" stroke-dashoffset="142" style="transition:stroke-dashoffset 0.4s ease"/>
+    <line id="us11" x1="18" y1="308" x2="362" y2="308" stroke="#86EFAC" stroke-width="3" stroke-linecap="round" stroke-dasharray="346" stroke-dashoffset="346" style="transition:stroke-dashoffset 0.5s ease"/>
+  `, strokes:['us1','us2','us3','us4','us5','us6','us7','us8','us9','us10','us11'],
+     colors:['uc1','uc2','uc3','uc4','uc5','uc6','uc7','uc8','uc9','uc10','uc11','uc12','uc13','uc14','uc15','uc16','uc17','uc18','uc19','uc20','uc21','uc22','uc23','uc24','uc25','uc26'] },
+
+  // ── 5. LION ──────────────────────────────────
+  { name:'lion', svg:`
+    <rect id="li1" x="0" y="0" width="380" height="300" fill="#FEF9C3" opacity="0"/>
+    <ellipse id="li2" cx="190" cy="288" rx="160" ry="14" fill="#86EFAC" opacity="0"/>
+    <circle id="li3" cx="190" cy="150" r="88" fill="#FB923C" opacity="0"/>
+    <circle id="li4" cx="190" cy="150" r="68" fill="#F97316" opacity="0"/>
+    <ellipse id="li5" cx="190" cy="163" rx="56" ry="52" fill="#FCD34D" opacity="0"/>
+    <ellipse id="li6" cx="190" cy="183" rx="36" ry="28" fill="#FDE68A" opacity="0"/>
+    <circle id="li7" cx="166" cy="156" r="11" fill="#1a1a1a" opacity="0"/>
+    <circle id="li8" cx="214" cy="156" r="11" fill="#1a1a1a" opacity="0"/>
+    <circle id="li9" cx="169" cy="153" r="4" fill="white" opacity="0"/>
+    <circle id="li10" cx="217" cy="153" r="4" fill="white" opacity="0"/>
+    <ellipse id="li11" cx="190" cy="183" rx="14" ry="10" fill="#F472B6" opacity="0"/>
+    <path id="li12" d="M176,190 Q190,202 204,190" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round" opacity="0"/>
+    <ellipse id="li13" cx="162" cy="181" rx="10" ry="7" fill="#FCA5A5" opacity="0"/>
+    <ellipse id="li14" cx="218" cy="181" rx="10" ry="7" fill="#FCA5A5" opacity="0"/>
+    <g id="li15" opacity="0"><rect x="158" y="238" width="28" height="50" rx="10" fill="#F97316"/><rect x="204" y="238" width="28" height="50" rx="10" fill="#F97316"/></g>
+    <path id="li16" d="M155,233 Q148,218 150,208 Q152,198 162,203 Q170,208 168,223" fill="#F97316" opacity="0"/>
+    <path id="li17" d="M225,233 Q232,218 230,208 Q228,198 218,203 Q210,208 212,223" fill="#F97316" opacity="0"/>
+    <circle id="lis1" cx="190" cy="150" r="88" fill="none" stroke="#C2410C" stroke-width="4" stroke-dasharray="553" stroke-dashoffset="553" style="transition:stroke-dashoffset 0.7s ease"/>
+    <ellipse id="lis2" cx="190" cy="163" rx="56" ry="52" fill="none" stroke="#92400E" stroke-width="3.5" stroke-dasharray="342" stroke-dashoffset="342" style="transition:stroke-dashoffset 0.6s ease"/>
+    <ellipse id="lis3" cx="190" cy="183" rx="36" ry="28" fill="none" stroke="#92400E" stroke-width="2.5" stroke-dasharray="204" stroke-dashoffset="204" style="transition:stroke-dashoffset 0.5s ease"/>
+    <circle id="lis4" cx="166" cy="156" r="11" fill="none" stroke="#333" stroke-width="3" stroke-dasharray="69" stroke-dashoffset="69" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="lis5" cx="214" cy="156" r="11" fill="none" stroke="#333" stroke-width="3" stroke-dasharray="69" stroke-dashoffset="69" style="transition:stroke-dashoffset 0.4s ease"/>
+    <ellipse id="lis6" cx="190" cy="183" rx="14" ry="10" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="76" stroke-dashoffset="76" style="transition:stroke-dashoffset 0.3s ease"/>
+    <path id="lis7" d="M176,190 Q190,202 204,190" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round" stroke-dasharray="32" stroke-dashoffset="32" style="transition:stroke-dashoffset 0.3s ease"/>
+    <line id="lis8" x1="136" y1="176" x2="155" y2="180" stroke="#92400E" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="20" stroke-dashoffset="20" style="transition:stroke-dashoffset 0.3s ease"/>
+    <line id="lis9" x1="136" y1="183" x2="155" y2="183" stroke="#92400E" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="20" stroke-dashoffset="20" style="transition:stroke-dashoffset 0.3s ease"/>
+    <line id="lis10" x1="225" y1="180" x2="244" y2="176" stroke="#92400E" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="20" stroke-dashoffset="20" style="transition:stroke-dashoffset 0.3s ease"/>
+    <line id="lis11" x1="225" y1="183" x2="244" y2="183" stroke="#92400E" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="20" stroke-dashoffset="20" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="lis12" x="158" y="238" width="28" height="50" rx="10" fill="none" stroke="#92400E" stroke-width="3" stroke-dasharray="166" stroke-dashoffset="166" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="lis13" x="204" y="238" width="28" height="50" rx="10" fill="none" stroke="#92400E" stroke-width="3" stroke-dasharray="166" stroke-dashoffset="166" style="transition:stroke-dashoffset 0.4s ease"/>
+  `, strokes:['lis1','lis2','lis3','lis4','lis5','lis6','lis7','lis8','lis9','lis10','lis11','lis12','lis13'],
+     colors:['li1','li2','li3','li4','li5','li6','li7','li8','li9','li10','li11','li12','li13','li14','li15','li16','li17'] },
+
+  // ── 6. FROG ──────────────────────────────────
+  { name:'frog', svg:`
+    <rect id="fg1" x="0" y="0" width="380" height="300" fill="#DCFCE7" opacity="0"/>
+    <ellipse id="fg2" cx="190" cy="288" rx="155" ry="13" fill="#86EFAC" opacity="0"/>
+    <ellipse id="fg3" cx="190" cy="193" rx="90" ry="72" fill="#4ADE80" opacity="0"/>
+    <ellipse id="fg4" cx="190" cy="208" rx="62" ry="48" fill="#86EFAC" opacity="0"/>
+    <circle id="fg5" cx="148" cy="123" r="30" fill="#4ADE80" opacity="0"/>
+    <circle id="fg6" cx="232" cy="123" r="30" fill="#4ADE80" opacity="0"/>
+    <circle id="fg7" cx="148" cy="123" r="20" fill="white" opacity="0"/>
+    <circle id="fg8" cx="232" cy="123" r="20" fill="white" opacity="0"/>
+    <circle id="fg9" cx="148" cy="126" r="12" fill="#1a1a1a" opacity="0"/>
+    <circle id="fg10" cx="232" cy="126" r="12" fill="#1a1a1a" opacity="0"/>
+    <circle id="fg11" cx="152" cy="122" r="4" fill="white" opacity="0"/>
+    <circle id="fg12" cx="236" cy="122" r="4" fill="white" opacity="0"/>
+    <ellipse id="fg13" cx="190" cy="223" rx="22" ry="14" fill="#EF4444" opacity="0"/>
+    <path id="fg14" d="M168,226 Q190,242 212,226" fill="#EF4444" opacity="0"/>
+    <path id="fg15" d="M100,228 Q72,216 58,238 Q48,254 68,258 Q88,262 100,248Z" fill="#4ADE80" opacity="0"/>
+    <path id="fg16" d="M280,228 Q308,216 322,238 Q332,254 312,258 Q292,262 280,248Z" fill="#4ADE80" opacity="0"/>
+    <ellipse id="fg17" cx="170" cy="216" rx="8" ry="5" fill="#F472B6" opacity="0"/>
+    <ellipse id="fg18" cx="210" cy="216" rx="8" ry="5" fill="#F472B6" opacity="0"/>
+    <circle id="fgs1" cx="148" cy="123" r="30" fill="none" stroke="#15803D" stroke-width="4" stroke-dasharray="188" stroke-dashoffset="188" style="transition:stroke-dashoffset 0.5s ease"/>
+    <circle id="fgs2" cx="232" cy="123" r="30" fill="none" stroke="#15803D" stroke-width="4" stroke-dasharray="188" stroke-dashoffset="188" style="transition:stroke-dashoffset 0.5s ease"/>
+    <ellipse id="fgs3" cx="190" cy="193" rx="90" ry="72" fill="none" stroke="#15803D" stroke-width="4" stroke-dasharray="516" stroke-dashoffset="516" style="transition:stroke-dashoffset 0.7s ease"/>
+    <ellipse id="fgs4" cx="190" cy="208" rx="62" ry="48" fill="none" stroke="#15803D" stroke-width="2.5" stroke-dasharray="348" stroke-dashoffset="348" style="transition:stroke-dashoffset 0.5s ease"/>
+    <circle id="fgs5" cx="148" cy="123" r="20" fill="none" stroke="#15803D" stroke-width="2.5" stroke-dasharray="126" stroke-dashoffset="126" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="fgs6" cx="232" cy="123" r="20" fill="none" stroke="#15803D" stroke-width="2.5" stroke-dasharray="126" stroke-dashoffset="126" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="fgs7" cx="148" cy="126" r="12" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="75" stroke-dashoffset="75" style="transition:stroke-dashoffset 0.3s ease"/>
+    <circle id="fgs8" cx="232" cy="126" r="12" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="75" stroke-dashoffset="75" style="transition:stroke-dashoffset 0.3s ease"/>
+    <path id="fgs9" d="M168,226 Q190,242 212,226" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round" stroke-dasharray="50" stroke-dashoffset="50" style="transition:stroke-dashoffset 0.3s ease"/>
+    <path id="fgs10" d="M100,228 Q72,216 58,238 Q48,254 68,258 Q88,262 100,248Z" fill="none" stroke="#15803D" stroke-width="3" stroke-dasharray="160" stroke-dashoffset="160" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="fgs11" d="M280,228 Q308,216 322,238 Q332,254 312,258 Q292,262 280,248Z" fill="none" stroke="#15803D" stroke-width="3" stroke-dasharray="160" stroke-dashoffset="160" style="transition:stroke-dashoffset 0.4s ease"/>
+  `, strokes:['fgs1','fgs2','fgs3','fgs4','fgs5','fgs6','fgs7','fgs8','fgs9','fgs10','fgs11'],
+     colors:['fg1','fg2','fg3','fg4','fg5','fg6','fg7','fg8','fg9','fg10','fg11','fg12','fg13','fg14','fg15','fg16','fg17','fg18'] },
+
+  // ── 7. FOX ───────────────────────────────────
+  { name:'fox', svg:`
+    <rect id="fx1" x="0" y="0" width="380" height="300" fill="#FEF3C7" opacity="0"/>
+    <ellipse id="fx2" cx="190" cy="288" rx="160" ry="13" fill="#86EFAC" opacity="0"/>
+    <ellipse id="fx3" cx="190" cy="198" rx="80" ry="65" fill="#F97316" opacity="0"/>
+    <ellipse id="fx4" cx="190" cy="213" rx="52" ry="42" fill="#FEF3C7" opacity="0"/>
+    <ellipse id="fx5" cx="190" cy="153" rx="50" ry="44" fill="#F97316" opacity="0"/>
+    <polygon id="fx6" points="155,126 140,73 172,118" fill="#F97316" opacity="0"/>
+    <polygon id="fx7" points="225,126 240,73 208,118" fill="#F97316" opacity="0"/>
+    <polygon id="fx8" points="158,126 144,81 170,120" fill="#FEF3C7" opacity="0"/>
+    <polygon id="fx9" points="222,126 236,81 210,120" fill="#FEF3C7" opacity="0"/>
+    <ellipse id="fx10" cx="190" cy="163" rx="34" ry="30" fill="#FEF3C7" opacity="0"/>
+    <circle id="fx11" cx="174" cy="150" r="10" fill="#1a1a1a" opacity="0"/>
+    <circle id="fx12" cx="206" cy="150" r="10" fill="#1a1a1a" opacity="0"/>
+    <circle id="fx13" cx="177" cy="147" r="4" fill="white" opacity="0"/>
+    <circle id="fx14" cx="209" cy="147" r="4" fill="white" opacity="0"/>
+    <ellipse id="fx15" cx="190" cy="170" rx="10" ry="7" fill="#1a1a1a" opacity="0"/>
+    <path id="fx16" d="M180,176 Q190,186 200,176" fill="none" stroke="#333" stroke-width="2.5" stroke-linecap="round" opacity="0"/>
+    <path id="fx17" d="M240,228 Q268,218 280,238 Q288,253 272,260 Q255,266 245,250Z" fill="#FEF3C7" opacity="0"/>
+    <g id="fx18" opacity="0"><rect x="155" y="250" width="26" height="46" rx="10" fill="#F97316"/><rect x="209" y="250" width="26" height="46" rx="10" fill="#F97316"/></g>
+    <ellipse id="fxs1" cx="190" cy="153" rx="50" ry="44" fill="none" stroke="#C2410C" stroke-width="4" stroke-dasharray="296" stroke-dashoffset="296" style="transition:stroke-dashoffset 0.6s ease"/>
+    <ellipse id="fxs2" cx="190" cy="198" rx="80" ry="65" fill="none" stroke="#C2410C" stroke-width="4" stroke-dasharray="460" stroke-dashoffset="460" style="transition:stroke-dashoffset 0.7s ease"/>
+    <polygon id="fxs3" points="155,126 140,73 172,118" fill="none" stroke="#C2410C" stroke-width="3" stroke-dasharray="120" stroke-dashoffset="120" style="transition:stroke-dashoffset 0.4s ease"/>
+    <polygon id="fxs4" points="225,126 240,73 208,118" fill="none" stroke="#C2410C" stroke-width="3" stroke-dasharray="120" stroke-dashoffset="120" style="transition:stroke-dashoffset 0.4s ease"/>
+    <ellipse id="fxs5" cx="190" cy="163" rx="34" ry="30" fill="none" stroke="#C2410C" stroke-width="2.5" stroke-dasharray="203" stroke-dashoffset="203" style="transition:stroke-dashoffset 0.5s ease"/>
+    <circle id="fxs6" cx="174" cy="150" r="10" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="63" stroke-dashoffset="63" style="transition:stroke-dashoffset 0.3s ease"/>
+    <circle id="fxs7" cx="206" cy="150" r="10" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="63" stroke-dashoffset="63" style="transition:stroke-dashoffset 0.3s ease"/>
+    <path id="fxs8" d="M180,176 Q190,186 200,176" fill="none" stroke="#333" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="26" stroke-dashoffset="26" style="transition:stroke-dashoffset 0.3s ease"/>
+    <path id="fxs9" d="M240,228 Q268,218 280,238 Q288,253 272,260 Q255,266 245,250Z" fill="none" stroke="#C2410C" stroke-width="3" stroke-dasharray="144" stroke-dashoffset="144" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="fxs10" x="155" y="250" width="26" height="46" rx="10" fill="none" stroke="#C2410C" stroke-width="3" stroke-dasharray="148" stroke-dashoffset="148" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="fxs11" x="209" y="250" width="26" height="46" rx="10" fill="none" stroke="#C2410C" stroke-width="3" stroke-dasharray="148" stroke-dashoffset="148" style="transition:stroke-dashoffset 0.4s ease"/>
+  `, strokes:['fxs1','fxs2','fxs3','fxs4','fxs5','fxs6','fxs7','fxs8','fxs9','fxs10','fxs11'],
+     colors:['fx1','fx2','fx3','fx4','fx5','fx6','fx7','fx8','fx9','fx10','fx11','fx12','fx13','fx14','fx15','fx16','fx17','fx18'] },
+
+
+  // ── 8. BUTTERFLY ─────────────────────────────
+  { name:'butterfly', svg:`
+    <rect id="bf1" x="0" y="0" width="380" height="300" fill="#F0FFFE" opacity="0"/>
+    <ellipse id="bf2" cx="190" cy="288" rx="160" ry="12" fill="#86EFAC" opacity="0"/>
+    <path id="bf3" d="M185,148 Q118,58 48,78 Q8,90 28,138 Q48,183 128,188 Q166,190 185,168Z" fill="#F472B6" opacity="0"/>
+    <path id="bf4" d="M195,148 Q262,58 332,78 Q372,90 352,138 Q332,183 252,188 Q214,190 195,168Z" fill="#F472B6" opacity="0"/>
+    <path id="bf5" d="M185,168 Q128,188 78,238 Q58,263 88,266 Q128,270 168,228 Q180,208 185,188Z" fill="#FB923C" opacity="0"/>
+    <path id="bf6" d="M195,168 Q252,188 302,238 Q322,263 292,266 Q252,270 212,228 Q200,208 195,188Z" fill="#FB923C" opacity="0"/>
+    <path id="bf7" d="M185,148 Q143,83 93,98 Q63,108 76,146 Q93,183 146,183 Q170,183 185,166Z" fill="#FDE68A" opacity="0"/>
+    <path id="bf8" d="M195,148 Q237,83 287,98 Q317,108 304,146 Q287,183 234,183 Q210,183 195,166Z" fill="#FDE68A" opacity="0"/>
+    <g id="bf9" opacity="0" fill="#7C3AED"><circle cx="128" cy="138" r="18"/><circle cx="252" cy="138" r="18"/><circle cx="98" cy="208" r="12"/><circle cx="282" cy="208" r="12"/></g>
+    <rect id="bf10" x="187" y="86" width="6" height="120" rx="3" fill="#1a1a1a" opacity="0"/>
+    <path id="bf11" d="M190,88 Q175,66 165,53" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" opacity="0"/>
+    <path id="bf12" d="M190,88 Q205,66 215,53" fill="none" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" opacity="0"/>
+    <circle id="bf13" cx="163" cy="51" r="5" fill="#1a1a1a" opacity="0"/>
+    <circle id="bf14" cx="217" cy="51" r="5" fill="#1a1a1a" opacity="0"/>
+    <path id="bfs1" d="M185,148 Q118,58 48,78 Q8,90 28,138 Q48,183 128,188 Q166,190 185,168Z" fill="none" stroke="#7C3AED" stroke-width="3.5" stroke-dasharray="490" stroke-dashoffset="490" style="transition:stroke-dashoffset 0.7s ease"/>
+    <path id="bfs2" d="M195,148 Q262,58 332,78 Q372,90 352,138 Q332,183 252,188 Q214,190 195,168Z" fill="none" stroke="#7C3AED" stroke-width="3.5" stroke-dasharray="490" stroke-dashoffset="490" style="transition:stroke-dashoffset 0.7s ease"/>
+    <path id="bfs3" d="M185,168 Q128,188 78,238 Q58,263 88,266 Q128,270 168,228 Q180,208 185,188Z" fill="none" stroke="#C2410C" stroke-width="3" stroke-dasharray="280" stroke-dashoffset="280" style="transition:stroke-dashoffset 0.5s ease"/>
+    <path id="bfs4" d="M195,168 Q252,188 302,238 Q322,263 292,266 Q252,270 212,228 Q200,208 195,188Z" fill="none" stroke="#C2410C" stroke-width="3" stroke-dasharray="280" stroke-dashoffset="280" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="bfs5" x="187" y="86" width="6" height="120" rx="3" fill="none" stroke="#333" stroke-width="2" stroke-dasharray="252" stroke-dashoffset="252" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="bfs6" d="M190,88 Q175,66 165,53" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round" stroke-dasharray="40" stroke-dashoffset="40" style="transition:stroke-dashoffset 0.3s ease"/>
+    <path id="bfs7" d="M190,88 Q205,66 215,53" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round" stroke-dasharray="40" stroke-dashoffset="40" style="transition:stroke-dashoffset 0.3s ease"/>
+  `, strokes:['bfs1','bfs2','bfs3','bfs4','bfs5','bfs6','bfs7'],
+     colors:['bf1','bf2','bf3','bf4','bf5','bf6','bf7','bf8','bf9','bf10','bf11','bf12','bf13','bf14'] },
+
+  // ── 9. OCTOPUS ───────────────────────────────
+  { name:'octopus', svg:`
+    <rect id="oc1" x="0" y="0" width="380" height="300" fill="#EFF6FF" opacity="0"/>
+    <rect id="oc2" x="0" y="240" width="380" height="60" fill="#BFDBFE" opacity="0"/>
+    <ellipse id="oc3" cx="190" cy="240" rx="210" ry="18" fill="#93C5FD" opacity="0"/>
+    <ellipse id="oc4" cx="190" cy="135" rx="92" ry="88" fill="#818CF8" opacity="0"/>
+    <path id="oc5" d="M118,190 Q95,225 88,255 Q85,273 100,273 Q115,273 118,253 Q122,233 130,210Z" fill="#818CF8" opacity="0"/>
+    <path id="oc6" d="M148,200 Q135,237 132,263 Q130,279 145,279 Q160,279 160,259 Q160,239 162,217Z" fill="#818CF8" opacity="0"/>
+    <path id="oc7" d="M178,205 Q172,243 172,267 Q172,283 187,283 Q202,283 200,267 Q198,243 194,205Z" fill="#818CF8" opacity="0"/>
+    <path id="oc8" d="M210,203 Q212,241 216,265 Q220,281 234,279 Q248,277 244,261 Q240,243 232,217Z" fill="#818CF8" opacity="0"/>
+    <path id="oc9" d="M238,193 Q252,229 258,253 Q264,273 278,269 Q292,265 286,249 Q278,229 265,205Z" fill="#818CF8" opacity="0"/>
+    <g id="oc10" opacity="0" fill="#C7D2FE"><circle cx="98" cy="257" r="5"/><circle cx="100" cy="243" r="4"/><circle cx="146" cy="263" r="5"/><circle cx="148" cy="247" r="4"/><circle cx="176" cy="269" r="5"/><circle cx="178" cy="253" r="4"/><circle cx="206" cy="269" r="5"/><circle cx="210" cy="253" r="4"/><circle cx="238" cy="263" r="5"/><circle cx="244" cy="247" r="4"/><circle cx="278" cy="253" r="5"/><circle cx="276" cy="239" r="4"/></g>
+    <circle id="oc11" cx="164" cy="123" r="18" fill="white" opacity="0"/>
+    <circle id="oc12" cx="216" cy="123" r="18" fill="white" opacity="0"/>
+    <circle id="oc13" cx="164" cy="126" r="12" fill="#312E81" opacity="0"/>
+    <circle id="oc14" cx="216" cy="126" r="12" fill="#312E81" opacity="0"/>
+    <circle id="oc15" cx="168" cy="122" r="4" fill="white" opacity="0"/>
+    <circle id="oc16" cx="220" cy="122" r="4" fill="white" opacity="0"/>
+    <path id="oc17" d="M174,153 Q190,167 206,153" fill="none" stroke="#312E81" stroke-width="3" stroke-linecap="round" opacity="0"/>
+    <ellipse id="ocs1" cx="190" cy="135" rx="92" ry="88" fill="none" stroke="#4338CA" stroke-width="4" stroke-dasharray="564" stroke-dashoffset="564" style="transition:stroke-dashoffset 0.7s ease"/>
+    <path id="ocs2" d="M118,190 Q95,225 88,255 Q85,273 100,273 Q115,273 118,253 Q122,233 130,210Z" fill="none" stroke="#4338CA" stroke-width="3.5" stroke-dasharray="200" stroke-dashoffset="200" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="ocs3" d="M148,200 Q135,237 132,263 Q130,279 145,279 Q160,279 160,259 Q160,239 162,217Z" fill="none" stroke="#4338CA" stroke-width="3.5" stroke-dasharray="200" stroke-dashoffset="200" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="ocs4" d="M178,205 Q172,243 172,267 Q172,283 187,283 Q202,283 200,267 Q198,243 194,205Z" fill="none" stroke="#4338CA" stroke-width="3.5" stroke-dasharray="200" stroke-dashoffset="200" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="ocs5" d="M210,203 Q212,241 216,265 Q220,281 234,279 Q248,277 244,261 Q240,243 232,217Z" fill="none" stroke="#4338CA" stroke-width="3.5" stroke-dasharray="200" stroke-dashoffset="200" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="ocs6" d="M238,193 Q252,229 258,253 Q264,273 278,269 Q292,265 286,249 Q278,229 265,205Z" fill="none" stroke="#4338CA" stroke-width="3.5" stroke-dasharray="200" stroke-dashoffset="200" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="ocs7" cx="164" cy="123" r="18" fill="none" stroke="#4338CA" stroke-width="3" stroke-dasharray="113" stroke-dashoffset="113" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="ocs8" cx="216" cy="123" r="18" fill="none" stroke="#4338CA" stroke-width="3" stroke-dasharray="113" stroke-dashoffset="113" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="ocs9" d="M174,153 Q190,167 206,153" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round" stroke-dasharray="36" stroke-dashoffset="36" style="transition:stroke-dashoffset 0.3s ease"/>
+  `, strokes:['ocs1','ocs2','ocs3','ocs4','ocs5','ocs6','ocs7','ocs8','ocs9'],
+     colors:['oc1','oc2','oc3','oc4','oc5','oc6','oc7','oc8','oc9','oc10','oc11','oc12','oc13','oc14','oc15','oc16','oc17'] },
+
+  // ── 10. TRAIN ────────────────────────────────
+  { name:'train', svg:`
+    <rect id="tr1" x="0" y="0" width="380" height="300" fill="#EFF6FF" opacity="0"/>
+    <ellipse id="tr2" cx="190" cy="288" rx="175" ry="13" fill="#86EFAC" opacity="0"/>
+    <rect id="tr3" x="30" y="173" width="320" height="85" rx="14" fill="#3B82F6" opacity="0"/>
+    <rect id="tr4" x="30" y="143" width="320" height="38" rx="10" fill="#1D4ED8" opacity="0"/>
+    <rect id="tr5" x="295" y="113" width="58" height="68" rx="10" fill="#1D4ED8" opacity="0"/>
+    <g id="tr6" opacity="0" fill="#BFDBFE"><rect x="48" y="186" width="44" height="36" rx="7"/><rect x="108" y="186" width="44" height="36" rx="7"/><rect x="228" y="186" width="44" height="36" rx="7"/><rect x="288" y="186" width="44" height="36" rx="7"/></g>
+    <rect id="tr7" x="308" y="124" width="34" height="26" rx="5" fill="#BFDBFE" opacity="0"/>
+    <rect id="tr8" x="30" y="151" width="320" height="8" rx="3" fill="#FCD34D" opacity="0"/>
+    <g id="tr9" opacity="0"><circle cx="80" cy="266" r="22" fill="#1a1a1a"/><circle cx="80" cy="266" r="14" fill="#6B7280"/><circle cx="80" cy="266" r="6" fill="#D1D5DB"/><circle cx="170" cy="266" r="22" fill="#1a1a1a"/><circle cx="170" cy="266" r="14" fill="#6B7280"/><circle cx="170" cy="266" r="6" fill="#D1D5DB"/><circle cx="260" cy="266" r="22" fill="#1a1a1a"/><circle cx="260" cy="266" r="14" fill="#6B7280"/><circle cx="260" cy="266" r="6" fill="#D1D5DB"/></g>
+    <path id="tr10" d="M340,173 C350,163 358,150 352,138 C346,128 330,126 320,133" fill="none" stroke="#EF4444" stroke-width="5" stroke-linecap="round" opacity="0"/>
+    <g id="tr11" opacity="0" fill="#EF4444"><rect x="30" y="238" width="12" height="20" rx="4"/><rect x="338" y="238" width="12" height="20" rx="4"/></g>
+    <rect id="trs1" x="30" y="173" width="320" height="85" rx="14" fill="none" stroke="#1E3A8A" stroke-width="4" stroke-dasharray="822" stroke-dashoffset="822" style="transition:stroke-dashoffset 0.7s ease"/>
+    <rect id="trs2" x="30" y="143" width="320" height="38" rx="10" fill="none" stroke="#1E3A8A" stroke-width="3.5" stroke-dasharray="720" stroke-dashoffset="720" style="transition:stroke-dashoffset 0.6s ease"/>
+    <rect id="trs3" x="295" y="113" width="58" height="68" rx="10" fill="none" stroke="#1E3A8A" stroke-width="3.5" stroke-dasharray="256" stroke-dashoffset="256" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="trs4" x="48" y="186" width="44" height="36" rx="7" fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-dasharray="168" stroke-dashoffset="168" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="trs5" x="108" y="186" width="44" height="36" rx="7" fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-dasharray="168" stroke-dashoffset="168" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="trs6" x="228" y="186" width="44" height="36" rx="7" fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-dasharray="168" stroke-dashoffset="168" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="trs7" x="288" y="186" width="44" height="36" rx="7" fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-dasharray="168" stroke-dashoffset="168" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="trs8" cx="80" cy="266" r="22" fill="none" stroke="#1a1a1a" stroke-width="3.5" stroke-dasharray="138" stroke-dashoffset="138" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="trs9" cx="170" cy="266" r="22" fill="none" stroke="#1a1a1a" stroke-width="3.5" stroke-dasharray="138" stroke-dashoffset="138" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="trs10" cx="260" cy="266" r="22" fill="none" stroke="#1a1a1a" stroke-width="3.5" stroke-dasharray="138" stroke-dashoffset="138" style="transition:stroke-dashoffset 0.4s ease"/>
+    <line id="trs11" x1="15" y1="283" x2="365" y2="283" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" stroke-dasharray="352" stroke-dashoffset="352" style="transition:stroke-dashoffset 0.5s ease"/>
+  `, strokes:['trs1','trs2','trs3','trs4','trs5','trs6','trs7','trs8','trs9','trs10','trs11'],
+     colors:['tr1','tr2','tr3','tr4','tr5','tr6','tr7','tr8','tr9','tr10','tr11'] },
+
+  // ── 11. RACE CAR ─────────────────────────────
+  { name:'racecar', svg:`
+    <rect id="ca_bg" x="0" y="0" width="380" height="260" fill="#FEF9C3" opacity="0"/>
+    <rect id="ca_road" x="0" y="208" width="380" height="52" fill="#E5E7EB" opacity="0"/>
+    <rect id="ca_road2" x="0" y="208" width="380" height="6" fill="#D1D5DB" opacity="0"/>
+    <g id="ca_wheels" opacity="0">
+      <circle cx="108" cy="208" r="38" fill="#1a1a1a"/>
+      <circle cx="272" cy="208" r="38" fill="#1a1a1a"/>
+      <circle cx="108" cy="208" r="26" fill="#374151"/>
+      <circle cx="272" cy="208" r="26" fill="#374151"/>
+      <circle cx="108" cy="208" r="14" fill="#9CA3AF"/>
+      <circle cx="272" cy="208" r="14" fill="#9CA3AF"/>
+    </g>
+    <g id="ca_hubs" opacity="0">
+      <circle cx="108" cy="208" r="7" fill="#D1D5DB"/>
+      <circle cx="272" cy="208" r="7" fill="#D1D5DB"/>
+      <line x1="108" y1="194" x2="108" y2="222" stroke="#9CA3AF" stroke-width="3"/>
+      <line x1="94" y1="208" x2="122" y2="208" stroke="#9CA3AF" stroke-width="3"/>
+      <line x1="98" y1="198" x2="118" y2="218" stroke="#9CA3AF" stroke-width="2.5"/>
+      <line x1="118" y1="198" x2="98" y2="218" stroke="#9CA3AF" stroke-width="2.5"/>
+      <line x1="272" y1="194" x2="272" y2="222" stroke="#9CA3AF" stroke-width="3"/>
+      <line x1="258" y1="208" x2="286" y2="208" stroke="#9CA3AF" stroke-width="3"/>
+      <line x1="262" y1="198" x2="282" y2="218" stroke="#9CA3AF" stroke-width="2.5"/>
+      <line x1="282" y1="198" x2="262" y2="218" stroke="#9CA3AF" stroke-width="2.5"/>
+    </g>
+    <g id="ca_arches" opacity="0">
+      <path d="M68,175 Q68,145 108,145 Q148,145 148,175" fill="#DC2626"/>
+      <path d="M232,175 Q232,145 272,145 Q312,145 312,175" fill="#DC2626"/>
+    </g>
+    <g id="ca_body" opacity="0">
+      <path d="M55,175 Q65,158 108,152 L272,152 Q315,158 325,175 L330,208 Q295,215 272,216 Q190,218 108,216 Q85,215 50,208Z" fill="#EF4444"/>
+      <path d="M138,152 Q148,118 168,108 Q190,100 212,108 Q232,118 242,152Z" fill="#DC2626"/>
+    </g>
+    <g id="ca_windows" opacity="0">
+      <path d="M148,152 Q156,122 172,113 Q190,106 208,113 Q224,122 232,152Z" fill="#BFDBFE"/>
+      <path d="M138,152 Q140,138 148,130 L148,152Z" fill="#93C5FD" opacity="0.7"/>
+      <path d="M242,152 Q240,138 232,130 L232,152Z" fill="#93C5FD" opacity="0.7"/>
+    </g>
+    <g id="ca_stripes" opacity="0">
+      <path d="M170,152 L172,108 L178,108 L176,152Z" fill="white" opacity="0.5"/>
+      <path d="M190,152 L190,104 L196,104 L196,152Z" fill="white" opacity="0.5"/>
+      <path d="M210,152 L208,108 L202,108 L202,152Z" fill="white" opacity="0.5"/>
+    </g>
+    <g id="ca_number" opacity="0">
+      <circle cx="88" cy="178" r="18" fill="white" opacity="0.9"/>
+      <text x="88" y="184" text-anchor="middle" font-size="18" font-weight="bold" fill="#DC2626" font-family="Arial, sans-serif">7</text>
+    </g>
+    <g id="ca_spoiler" opacity="0">
+      <rect x="305" y="145" width="42" height="7" rx="3" fill="#B91C1C"/>
+      <rect x="314" y="145" width="5" height="16" rx="2" fill="#991B1B"/>
+      <rect x="333" y="145" width="5" height="16" rx="2" fill="#991B1B"/>
+    </g>
+    <g id="ca_nose" opacity="0">
+      <path d="M50,208 Q42,200 44,188 Q46,178 55,175" fill="#B91C1C"/>
+      <rect x="38" y="185" width="18" height="10" rx="3" fill="#FCD34D"/>
+      <rect x="38" y="197" width="12" height="8" rx="2" fill="#F97316"/>
+    </g>
+    <g id="ca_rear" opacity="0">
+      <rect x="324" y="185" width="18" height="10" rx="3" fill="#FCD34D"/>
+      <rect x="330" y="197" width="12" height="8" rx="2" fill="#F97316"/>
+    </g>
+    <g id="ca_exhaust" opacity="0">
+      <ellipse cx="28" cy="202" rx="14" ry="10" fill="#D1D5DB" opacity="0.6"/>
+      <ellipse cx="16" cy="198" rx="10" ry="7" fill="#E5E7EB" opacity="0.5"/>
+      <ellipse cx="8" cy="194" rx="7" ry="5" fill="#F3F4F6" opacity="0.4"/>
+    </g>
+    <g id="ca_speed" opacity="0">
+      <line x1="8" y1="178" x2="38" y2="178" stroke="#FCA5A5" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+      <line x1="4" y1="188" x2="40" y2="188" stroke="#FCA5A5" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+      <line x1="10" y1="198" x2="40" y2="198" stroke="#FCA5A5" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+    </g>
+    <path id="cas1" d="M55,175 Q65,158 108,152 L272,152 Q315,158 325,175 L330,208 Q295,215 272,216 Q190,218 108,216 Q85,215 50,208Z" fill="none" stroke="#7F1D1D" stroke-width="4" stroke-linejoin="round" stroke-dasharray="700" stroke-dashoffset="700" style="transition:stroke-dashoffset 0.8s ease"/>
+    <path id="cas2" d="M138,152 Q148,118 168,108 Q190,100 212,108 Q232,118 242,152Z" fill="none" stroke="#7F1D1D" stroke-width="3.5" stroke-dasharray="280" stroke-dashoffset="280" style="transition:stroke-dashoffset 0.5s ease"/>
+    <path id="cas3" d="M148,152 Q156,122 172,113 Q190,106 208,113 Q224,122 232,152Z" fill="none" stroke="#1E3A8A" stroke-width="2.5" stroke-dasharray="230" stroke-dashoffset="230" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="cas4" cx="108" cy="208" r="38" fill="none" stroke="#111827" stroke-width="4" stroke-dasharray="239" stroke-dashoffset="239" style="transition:stroke-dashoffset 0.5s ease"/>
+    <circle id="cas5" cx="272" cy="208" r="38" fill="none" stroke="#111827" stroke-width="4" stroke-dasharray="239" stroke-dashoffset="239" style="transition:stroke-dashoffset 0.5s ease"/>
+    <path id="cas6" d="M68,175 Q68,145 108,145 Q148,145 148,175" fill="none" stroke="#7F1D1D" stroke-width="3.5" stroke-dasharray="130" stroke-dashoffset="130" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="cas7" d="M232,175 Q232,145 272,145 Q312,145 312,175" fill="none" stroke="#7F1D1D" stroke-width="3.5" stroke-dasharray="130" stroke-dashoffset="130" style="transition:stroke-dashoffset 0.4s ease"/>
+    <line id="cas8" x1="0" y1="208" x2="380" y2="208" stroke="#9CA3AF" stroke-width="2.5" stroke-dasharray="380" stroke-dashoffset="380" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="cas9" x="305" y="145" width="42" height="7" rx="3" fill="none" stroke="#7F1D1D" stroke-width="2.5" stroke-dasharray="102" stroke-dashoffset="102" style="transition:stroke-dashoffset 0.3s ease"/>
+  `, strokes:['cas1','cas2','cas3','cas4','cas5','cas6','cas7','cas8','cas9'],
+     colors:['ca_bg','ca_road','ca_road2','ca_wheels','ca_hubs','ca_arches','ca_body','ca_windows','ca_stripes','ca_number','ca_spoiler','ca_nose','ca_rear','ca_exhaust','ca_speed'] },
+
+
+  // ── 12. SAILBOAT ─────────────────────────────
+  { name:'sailboat', svg:`
+    <rect id="sb1" x="0" y="0" width="380" height="300" fill="#EFF6FF" opacity="0"/>
+    <g id="sb2" opacity="0"><rect x="0" y="216" width="380" height="84" fill="#93C5FD"/><ellipse cx="190" cy="216" rx="220" ry="22" fill="#BFDBFE"/></g>
+    <g id="sb3" opacity="0" fill="white"><ellipse cx="50" cy="88" rx="38" ry="22"/><ellipse cx="72" cy="72" rx="26" ry="20"/><ellipse cx="30" cy="80" rx="22" ry="16"/><ellipse cx="320" cy="78" rx="35" ry="20"/><ellipse cx="342" cy="64" rx="24" ry="18"/></g>
+    <path id="sb4" d="M190,188 L90,188 Q70,228 100,236 Q190,246 280,236 Q310,228 290,188Z" fill="#F97316" opacity="0"/>
+    <path id="sb5" d="M190,46 L190,188 L80,188Z" fill="white" opacity="0"/>
+    <path id="sb6" d="M190,46 L190,188 L300,188Z" fill="#EF4444" opacity="0"/>
+    <rect id="sb7" x="187" y="36" width="6" height="160" rx="3" fill="#92400E" opacity="0"/>
+    <path id="sb8" d="M138,188 L108,213 L272,213 L242,188Z" fill="#FCD34D" opacity="0"/>
+    <rect id="sb9" x="184" y="186" width="12" height="10" rx="3" fill="#1a1a1a" opacity="0"/>
+    <path id="sbs1" d="M190,188 L90,188 Q70,228 100,236 Q190,246 280,236 Q310,228 290,188Z" fill="none" stroke="#92400E" stroke-width="4" stroke-dasharray="410" stroke-dashoffset="410" style="transition:stroke-dashoffset 0.6s ease"/>
+    <path id="sbs2" d="M190,46 L190,188 L80,188Z" fill="none" stroke="#555" stroke-width="3.5" stroke-dasharray="370" stroke-dashoffset="370" style="transition:stroke-dashoffset 0.5s ease"/>
+    <path id="sbs3" d="M190,46 L190,188 L300,188Z" fill="none" stroke="#7F1D1D" stroke-width="3.5" stroke-dasharray="370" stroke-dashoffset="370" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="sbs4" x="187" y="36" width="6" height="160" rx="3" fill="none" stroke="#92400E" stroke-width="2.5" stroke-dasharray="340" stroke-dashoffset="340" style="transition:stroke-dashoffset 0.5s ease"/>
+    <path id="sbs5" d="M138,188 L108,213 L272,213 L242,188Z" fill="none" stroke="#92400E" stroke-width="3" stroke-dasharray="310" stroke-dashoffset="310" style="transition:stroke-dashoffset 0.5s ease"/>
+    <line id="sbs6" x1="15" y1="290" x2="365" y2="290" stroke="#0369A1" stroke-width="3" stroke-linecap="round" stroke-dasharray="352" stroke-dashoffset="352" style="transition:stroke-dashoffset 0.5s ease"/>
+  `, strokes:['sbs1','sbs2','sbs3','sbs4','sbs5','sbs6'],
+     colors:['sb1','sb2','sb3','sb4','sb5','sb6','sb7','sb8','sb9'] },
+
+  // ── 13. ALIEN ────────────────────────────────
+  { name:'alien', svg:`
+    <rect id="al1" x="0" y="0" width="380" height="300" fill="#1E1B4B" opacity="0"/>
+    <g id="al2" opacity="0" fill="#FDE68A"><circle cx="30" cy="30" r="2.5"/><circle cx="80" cy="18" r="2"/><circle cx="340" cy="25" r="2.5"/><circle cx="360" cy="65" r="2"/><circle cx="20" cy="120" r="2"/><circle cx="355" cy="140" r="2.5"/><circle cx="50" cy="200" r="2"/><circle cx="330" cy="200" r="2"/></g>
+    <circle id="al3" cx="338" cy="228" r="20" fill="#FB923C" opacity="0"/>
+    <circle id="al4" cx="42" cy="238" r="28" fill="#A78BFA" opacity="0"/>
+    <ellipse id="al5" cx="190" cy="163" rx="80" ry="90" fill="#4ADE80" opacity="0"/>
+    <ellipse id="al6" cx="190" cy="150" rx="56" ry="44" fill="#86EFAC" opacity="0"/>
+    <circle id="al7" cx="163" cy="140" r="22" fill="white" opacity="0"/>
+    <circle id="al8" cx="217" cy="140" r="22" fill="white" opacity="0"/>
+    <circle id="al9" cx="163" cy="143" r="14" fill="#7C3AED" opacity="0"/>
+    <circle id="al10" cx="217" cy="143" r="14" fill="#7C3AED" opacity="0"/>
+    <circle id="al11" cx="163" cy="141" r="6" fill="#1a1a1a" opacity="0"/>
+    <circle id="al12" cx="217" cy="141" r="6" fill="#1a1a1a" opacity="0"/>
+    <circle id="al13" cx="166" cy="138" r="3" fill="white" opacity="0"/>
+    <circle id="al14" cx="220" cy="138" r="3" fill="white" opacity="0"/>
+    <path id="al15" d="M168,176 Q190,188 212,176" fill="none" stroke="#15803D" stroke-width="3" stroke-linecap="round" opacity="0"/>
+    <g id="al16" opacity="0"><line x1="145" y1="126" x2="132" y2="106" stroke="#4ADE80" stroke-width="3" stroke-linecap="round"/><line x1="235" y1="126" x2="248" y2="106" stroke="#4ADE80" stroke-width="3" stroke-linecap="round"/><circle cx="128" cy="102" r="6" fill="#FDE68A"/><circle cx="252" cy="102" r="6" fill="#FDE68A"/></g>
+    <g id="al17" opacity="0"><rect x="156" y="246" width="22" height="46" rx="8" fill="#4ADE80"/><rect x="202" y="246" width="22" height="46" rx="8" fill="#4ADE80"/></g>
+    <g id="al18" opacity="0"><path d="M156,263 Q140,260 130,268 Q122,276 132,280 Q144,284 155,276Z" fill="#4ADE80"/><path d="M224,263 Q240,260 250,268 Q258,276 248,280 Q236,284 225,276Z" fill="#4ADE80"/></g>
+    <ellipse id="als1" cx="190" cy="163" rx="80" ry="90" fill="none" stroke="#86EFAC" stroke-width="4" stroke-dasharray="544" stroke-dashoffset="544" style="transition:stroke-dashoffset 0.7s ease"/>
+    <ellipse id="als2" cx="190" cy="150" rx="56" ry="44" fill="none" stroke="#86EFAC" stroke-width="3" stroke-dasharray="316" stroke-dashoffset="316" style="transition:stroke-dashoffset 0.5s ease"/>
+    <circle id="als3" cx="163" cy="140" r="22" fill="none" stroke="#86EFAC" stroke-width="3" stroke-dasharray="138" stroke-dashoffset="138" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="als4" cx="217" cy="140" r="22" fill="none" stroke="#86EFAC" stroke-width="3" stroke-dasharray="138" stroke-dashoffset="138" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="als5" cx="163" cy="143" r="14" fill="none" stroke="#7C3AED" stroke-width="2.5" stroke-dasharray="88" stroke-dashoffset="88" style="transition:stroke-dashoffset 0.3s ease"/>
+    <circle id="als6" cx="217" cy="143" r="14" fill="none" stroke="#7C3AED" stroke-width="2.5" stroke-dasharray="88" stroke-dashoffset="88" style="transition:stroke-dashoffset 0.3s ease"/>
+    <path id="als7" d="M168,176 Q190,188 212,176" fill="none" stroke="#86EFAC" stroke-width="3" stroke-linecap="round" stroke-dasharray="50" stroke-dashoffset="50" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="als8" x="156" y="246" width="22" height="46" rx="8" fill="none" stroke="#86EFAC" stroke-width="3" stroke-dasharray="140" stroke-dashoffset="140" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="als9" x="202" y="246" width="22" height="46" rx="8" fill="none" stroke="#86EFAC" stroke-width="3" stroke-dasharray="140" stroke-dashoffset="140" style="transition:stroke-dashoffset 0.3s ease"/>
+  `, strokes:['als1','als2','als3','als4','als5','als6','als7','als8','als9'],
+     colors:['al1','al2','al3','al4','al5','al6','al7','al8','al9','al10','al11','al12','al13','al14','al15','al16','al17','al18'] },
+
+  // ── 14. SATURN ───────────────────────────────
+  { name:'saturn', svg:`
+    <rect id="sa1" x="0" y="0" width="380" height="300" fill="#1E1B4B" opacity="0"/>
+    <g id="sa2" opacity="0" fill="#FDE68A"><circle cx="30" cy="30" r="2.5"/><circle cx="80" cy="18" r="2"/><circle cx="340" cy="25" r="2.5"/><circle cx="360" cy="65" r="2"/><circle cx="20" cy="120" r="2"/><circle cx="355" cy="140" r="2.5"/><circle cx="50" cy="220" r="2"/><circle cx="340" cy="210" r="2"/></g>
+    <ellipse id="sa3" cx="190" cy="150" rx="140" ry="18" fill="#C2410C" opacity="0"/>
+    <ellipse id="sa4" cx="190" cy="150" rx="128" ry="13" fill="#EA580C" opacity="0"/>
+    <ellipse id="sa5" cx="190" cy="150" rx="114" ry="9" fill="#FB923C" opacity="0"/>
+    <circle id="sa6" cx="190" cy="150" r="72" fill="#FCD34D" opacity="0"/>
+    <circle id="sa7" cx="190" cy="150" r="60" fill="#FDE68A" opacity="0"/>
+    <ellipse id="sa8" cx="190" cy="150" rx="44" ry="50" fill="#FCD34D" opacity="0"/>
+    <g id="sa9" opacity="0"><path d="M168,110 Q176,98 190,94 Q204,98 212,110" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round"/><path d="M162,122 Q170,110 190,106 Q210,110 218,122" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/></g>
+    <circle id="sa10" cx="158" cy="140" r="18" fill="#1E1B4B" opacity="0"/>
+    <circle id="sa11" cx="222" cy="140" r="18" fill="#1E1B4B" opacity="0"/>
+    <circle id="sa12" cx="158" cy="142" r="11" fill="#312E81" opacity="0"/>
+    <circle id="sa13" cx="222" cy="142" r="11" fill="#312E81" opacity="0"/>
+    <circle id="sa14" cx="162" cy="138" r="4" fill="white" opacity="0"/>
+    <circle id="sa15" cx="226" cy="138" r="4" fill="white" opacity="0"/>
+    <path id="sa16" d="M174,164 Q190,175 206,164" fill="none" stroke="#92400E" stroke-width="3" stroke-linecap="round" opacity="0"/>
+    <g id="sa17" opacity="0" fill="white"><polygon points="60,60 62,68 70,68 64,73 66,81 60,76 54,81 56,73 50,68 58,68"/><polygon points="310,240 312,248 320,248 314,253 316,261 310,256 304,261 306,253 300,248 308,248"/></g>
+    <circle id="sas1" cx="190" cy="150" r="72" fill="none" stroke="#F59E0B" stroke-width="4" stroke-dasharray="452" stroke-dashoffset="452" style="transition:stroke-dashoffset 0.7s ease"/>
+    <ellipse id="sas2" cx="190" cy="150" rx="140" ry="18" fill="none" stroke="#C2410C" stroke-width="3" stroke-dasharray="501" stroke-dashoffset="501" style="transition:stroke-dashoffset 0.6s ease"/>
+    <ellipse id="sas3" cx="190" cy="150" rx="114" ry="9" fill="none" stroke="#EA580C" stroke-width="2" stroke-dasharray="412" stroke-dashoffset="412" style="transition:stroke-dashoffset 0.5s ease"/>
+    <circle id="sas4" cx="158" cy="140" r="18" fill="none" stroke="#FDE68A" stroke-width="3" stroke-dasharray="113" stroke-dashoffset="113" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="sas5" cx="222" cy="140" r="18" fill="none" stroke="#FDE68A" stroke-width="3" stroke-dasharray="113" stroke-dashoffset="113" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="sas6" d="M174,164 Q190,175 206,164" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-dasharray="36" stroke-dashoffset="36" style="transition:stroke-dashoffset 0.3s ease"/>
+  `, strokes:['sas1','sas2','sas3','sas4','sas5','sas6'],
+     colors:['sa1','sa2','sa3','sa4','sa5','sa6','sa7','sa8','sa9','sa10','sa11','sa12','sa13','sa14','sa15','sa16','sa17'] },
+
+  // ── 15. ROBOT ────────────────────────────────
+  { name:'robot', svg:`
+    <rect id="ro1" x="0" y="0" width="380" height="300" fill="#F0F9FF" opacity="0"/>
+    <ellipse id="ro2" cx="190" cy="290" rx="160" ry="13" fill="#CBD5E1" opacity="0"/>
+    <rect id="ro3" x="120" y="155" width="140" height="110" rx="12" fill="#64748B" opacity="0"/>
+    <rect id="ro4" x="130" y="65" width="120" height="96" rx="16" fill="#94A3B8" opacity="0"/>
+    <rect id="ro5" x="152" y="78" width="76" height="56" rx="8" fill="#1E3A8A" opacity="0"/>
+    <rect id="ro6" x="156" y="82" width="32" height="24" rx="5" fill="#38BDF8" opacity="0"/>
+    <rect id="ro7" x="196" y="82" width="28" height="24" rx="5" fill="#4ADE80" opacity="0"/>
+    <g id="ro8" opacity="0" fill="#FCD34D"><circle cx="162" cy="117" r="5"/><circle cx="178" cy="117" r="5"/><circle cx="194" cy="117" r="5"/><circle cx="210" cy="117" r="5"/><circle cx="226" cy="117" r="5"/></g>
+    <rect id="ro9" x="178" y="52" width="24" height="18" rx="6" fill="#94A3B8" opacity="0"/>
+    <ellipse id="ro10" cx="190" cy="50" rx="10" ry="8" fill="#EF4444" opacity="0"/>
+    <g id="ro11" opacity="0"><rect x="82" y="162" width="40" height="26" rx="8" fill="#64748B"/><rect x="258" y="162" width="40" height="26" rx="8" fill="#64748B"/></g>
+    <g id="ro12" opacity="0"><rect x="72" y="186" width="50" height="70" rx="10" fill="#94A3B8"/><rect x="258" y="186" width="50" height="70" rx="10" fill="#94A3B8"/></g>
+    <g id="ro13" opacity="0"><rect x="145" y="263" width="32" height="30" rx="8" fill="#64748B"/><rect x="203" y="263" width="32" height="30" rx="8" fill="#64748B"/></g>
+    <g id="ro14" opacity="0"><circle cx="148" cy="175" r="10" fill="#EF4444"/><circle cx="232" cy="175" r="10" fill="#EF4444"/></g>
+    <rect id="ro15" x="148" y="193" width="84" height="10" rx="3" fill="#FCD34D" opacity="0"/>
+    <rect id="robs1" x="130" y="65" width="120" height="96" rx="16" fill="none" stroke="#334155" stroke-width="4" stroke-dasharray="448" stroke-dashoffset="448" style="transition:stroke-dashoffset 0.6s ease"/>
+    <rect id="robs2" x="120" y="155" width="140" height="110" rx="12" fill="none" stroke="#334155" stroke-width="4" stroke-dasharray="504" stroke-dashoffset="504" style="transition:stroke-dashoffset 0.7s ease"/>
+    <rect id="robs3" x="152" y="78" width="76" height="56" rx="8" fill="none" stroke="#334155" stroke-width="3" stroke-dasharray="272" stroke-dashoffset="272" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="robs4" x="156" y="82" width="32" height="24" rx="5" fill="none" stroke="#0369A1" stroke-width="2.5" stroke-dasharray="116" stroke-dashoffset="116" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="robs5" x="196" y="82" width="28" height="24" rx="5" fill="none" stroke="#15803D" stroke-width="2.5" stroke-dasharray="108" stroke-dashoffset="108" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="robs6" x="72" y="186" width="50" height="70" rx="10" fill="none" stroke="#334155" stroke-width="3.5" stroke-dasharray="244" stroke-dashoffset="244" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="robs7" x="258" y="186" width="50" height="70" rx="10" fill="none" stroke="#334155" stroke-width="3.5" stroke-dasharray="244" stroke-dashoffset="244" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="robs8" x="145" y="263" width="32" height="30" rx="8" fill="none" stroke="#334155" stroke-width="3" stroke-dasharray="128" stroke-dashoffset="128" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="robs9" x="203" y="263" width="32" height="30" rx="8" fill="none" stroke="#334155" stroke-width="3" stroke-dasharray="128" stroke-dashoffset="128" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="robs10" x="178" y="52" width="24" height="18" rx="6" fill="none" stroke="#334155" stroke-width="2.5" stroke-dasharray="92" stroke-dashoffset="92" style="transition:stroke-dashoffset 0.3s ease"/>
+  `, strokes:['robs1','robs2','robs3','robs4','robs5','robs6','robs7','robs8','robs9','robs10'],
+     colors:['ro1','ro2','ro3','ro4','ro5','ro6','ro7','ro8','ro9','ro10','ro11','ro12','ro13','ro14','ro15'] },
+
+
+  // ── 16. TACO ─────────────────────────────────
+  { name:'taco', svg:`
+    <rect id="tc1" x="0" y="0" width="380" height="300" fill="#FEF9C3" opacity="0"/>
+    <g id="tc2" opacity="0" fill="#FCD34D"><polygon points="42,80 44,88 52,88 46,93 48,101 42,96 36,101 38,93 32,88 40,88"/><polygon points="334,72 336,80 344,80 338,85 340,93 334,88 328,93 330,85 324,80 332,80"/></g>
+    <path id="tc3" d="M60,230 Q80,100 190,80 Q300,100 320,230Z" fill="#D97706" opacity="0"/>
+    <path id="tc4" d="M75,225 Q90,115 190,95 Q290,115 305,225Z" fill="#FDE68A" opacity="0"/>
+    <ellipse id="tc5" cx="190" cy="175" rx="95" ry="30" fill="#EF4444" opacity="0"/>
+    <g id="tc6" opacity="0" fill="#FCD34D"><ellipse cx="152" cy="168" rx="14" ry="9"/><ellipse cx="190" cy="162" rx="14" ry="9"/><ellipse cx="228" cy="168" rx="14" ry="9"/></g>
+    <g id="tc7" opacity="0" fill="#16A34A"><ellipse cx="138" cy="178" rx="12" ry="8" transform="rotate(-15,138,178)"/><ellipse cx="172" cy="172" rx="12" ry="8" transform="rotate(10,172,172)"/><ellipse cx="208" cy="172" rx="12" ry="8" transform="rotate(-10,208,172)"/><ellipse cx="242" cy="178" rx="12" ry="8" transform="rotate(15,242,178)"/></g>
+    <g id="tc8" opacity="0"><circle cx="148" cy="188" r="7" fill="#F97316"/><circle cx="168" cy="183" r="6" fill="#EF4444"/><circle cx="190" cy="186" r="7" fill="#F97316"/><circle cx="212" cy="183" r="6" fill="#EF4444"/><circle cx="232" cy="188" r="7" fill="#F97316"/></g>
+    <g id="tc9" opacity="0" fill="#FEF3C7"><path d="M130,195 Q148,200 138,215 Q128,215 130,195Z"/><path d="M160,197 Q178,200 168,216 Q158,216 160,197Z"/><path d="M200,197 Q218,200 208,216 Q198,216 200,197Z"/><path d="M230,195 Q248,200 238,215 Q228,215 230,195Z"/></g>
+    <g id="tc10" opacity="0"><polygon points="52,260 60,230 75,238" fill="#F59E0B"/><polygon points="328,260 320,230 305,238" fill="#F59E0B"/></g>
+    <path id="tcs1" d="M60,230 Q80,100 190,80 Q300,100 320,230Z" fill="none" stroke="#92400E" stroke-width="4" stroke-dasharray="560" stroke-dashoffset="560" style="transition:stroke-dashoffset 0.7s ease"/>
+    <path id="tcs2" d="M75,225 Q90,115 190,95 Q290,115 305,225Z" fill="none" stroke="#92400E" stroke-width="2.5" stroke-dasharray="490" stroke-dashoffset="490" style="transition:stroke-dashoffset 0.6s ease"/>
+    <ellipse id="tcs3" cx="190" cy="175" rx="95" ry="30" fill="none" stroke="#B91C1C" stroke-width="2.5" stroke-dasharray="262" stroke-dashoffset="262" style="transition:stroke-dashoffset 0.5s ease"/>
+    <line id="tcs4" x1="60" y1="230" x2="320" y2="230" stroke="#92400E" stroke-width="3" stroke-linecap="round" stroke-dasharray="262" stroke-dashoffset="262" style="transition:stroke-dashoffset 0.5s ease"/>
+  `, strokes:['tcs1','tcs2','tcs3','tcs4'],
+     colors:['tc1','tc2','tc3','tc4','tc5','tc6','tc7','tc8','tc9','tc10'] },
+
+  // ── 17. ICE CREAM ────────────────────────────
+  { name:'icecream', svg:`
+    <rect id="ic1" x="0" y="0" width="380" height="300" fill="#FEF0FB" opacity="0"/>
+    <ellipse id="ic2" cx="190" cy="290" rx="155" ry="13" fill="#D1D5DB" opacity="0"/>
+    <polygon id="ic3" points="160,195 220,195 190,290" fill="#F59E0B" opacity="0"/>
+    <g id="ic4" opacity="0"><line x1="190" y1="195" x2="190" y2="285" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/><line x1="168" y1="212" x2="212" y2="270" stroke="#D97706" stroke-width="2" stroke-linecap="round"/><line x1="212" y1="212" x2="168" y2="270" stroke="#D97706" stroke-width="2" stroke-linecap="round"/></g>
+    <circle id="ic5" cx="155" cy="145" r="58" fill="#F472B6" opacity="0"/>
+    <circle id="ic6" cx="225" cy="145" r="58" fill="#A78BFA" opacity="0"/>
+    <circle id="ic7" cx="190" cy="118" r="58" fill="#FDE68A" opacity="0"/>
+    <g id="ic8" opacity="0" fill="#F9A8D4"><circle cx="138" cy="130" r="8"/><circle cx="172" cy="118" r="7"/><circle cx="148" cy="158" r="9"/><circle cx="122" cy="152" r="7"/><circle cx="164" cy="145" r="6"/></g>
+    <g id="ic9" opacity="0" fill="#C4B5FD"><circle cx="242" cy="130" r="8"/><circle cx="208" cy="118" r="7"/><circle cx="232" cy="158" r="9"/><circle cx="258" cy="152" r="7"/><circle cx="216" cy="145" r="6"/></g>
+    <g id="ic10" opacity="0" fill="#FCD34D"><circle cx="190" cy="98" r="8"/><circle cx="210" cy="108" r="7"/><circle cx="170" cy="108" r="7"/><circle cx="182" cy="130" r="6"/><circle cx="200" cy="126" r="8"/></g>
+    <path id="ic11" d="M155,192 Q170,205 190,196 Q210,205 225,192" fill="none" stroke="#C026D3" stroke-width="3" stroke-linecap="round" opacity="0"/>
+    <g id="ic12" opacity="0" fill="#FCD34D"><polygon points="42,60 44,68 52,68 46,73 48,81 42,76 36,81 38,73 32,68 40,68"/><polygon points="334,52 336,60 344,60 338,65 340,73 334,68 328,73 330,65 324,60 332,60"/></g>
+    <polygon id="ics1" points="160,195 220,195 190,290" fill="none" stroke="#92400E" stroke-width="4" stroke-dasharray="260" stroke-dashoffset="260" style="transition:stroke-dashoffset 0.5s ease"/>
+    <circle id="ics2" cx="155" cy="145" r="58" fill="none" stroke="#BE185D" stroke-width="4" stroke-dasharray="364" stroke-dashoffset="364" style="transition:stroke-dashoffset 0.6s ease"/>
+    <circle id="ics3" cx="225" cy="145" r="58" fill="none" stroke="#7C3AED" stroke-width="4" stroke-dasharray="364" stroke-dashoffset="364" style="transition:stroke-dashoffset 0.6s ease"/>
+    <circle id="ics4" cx="190" cy="118" r="58" fill="none" stroke="#D97706" stroke-width="4" stroke-dasharray="364" stroke-dashoffset="364" style="transition:stroke-dashoffset 0.6s ease"/>
+    <path id="ics5" d="M155,192 Q170,205 190,196 Q210,205 225,192" fill="none" stroke="#C026D3" stroke-width="3" stroke-linecap="round" stroke-dasharray="80" stroke-dashoffset="80" style="transition:stroke-dashoffset 0.4s ease"/>
+  `, strokes:['ics1','ics2','ics3','ics4','ics5'],
+     colors:['ic1','ic2','ic3','ic4','ic5','ic6','ic7','ic8','ic9','ic10','ic11','ic12'] },
+
+  // ── 18. BIRTHDAY CAKE ────────────────────────
+  { name:'cake', svg:`
+    <rect id="bk1" x="0" y="0" width="380" height="300" fill="#FEF9C3" opacity="0"/>
+    <ellipse id="bk2" cx="190" cy="290" rx="155" ry="12" fill="#D1D5DB" opacity="0"/>
+    <rect id="bk3" x="60" y="220" width="260" height="58" rx="10" fill="#F472B6" opacity="0"/>
+    <rect id="bk4" x="60" y="155" width="260" height="70" rx="8" fill="#A78BFA" opacity="0"/>
+    <rect id="bk5" x="60" y="108" width="260" height="52" rx="8" fill="#FB923C" opacity="0"/>
+    <path id="bk6" d="M60,220 Q100,208 140,220 Q180,232 220,220 Q260,208 320,220" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0"/>
+    <path id="bk7" d="M60,155 Q100,143 140,155 Q180,167 220,155 Q260,143 320,155" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0"/>
+    <path id="bk8" d="M60,108 Q100,96 140,108 Q180,120 220,108 Q260,96 320,108" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" opacity="0"/>
+    <g id="bk9" opacity="0"><rect x="100" y="230" width="16" height="12" rx="3" fill="white"/><rect x="132" y="230" width="16" height="12" rx="3" fill="white"/><rect x="164" y="230" width="16" height="12" rx="3" fill="white"/><rect x="196" y="230" width="16" height="12" rx="3" fill="white"/><rect x="228" y="230" width="16" height="12" rx="3" fill="white"/><rect x="260" y="230" width="16" height="12" rx="3" fill="white"/></g>
+    <g id="bk10" opacity="0"><circle cx="108" cy="222" r="5" fill="#FCD34D"/><circle cx="140" cy="218" r="5" fill="#FCD34D"/><circle cx="172" cy="222" r="5" fill="#FCD34D"/><circle cx="204" cy="218" r="5" fill="#FCD34D"/><circle cx="236" cy="222" r="5" fill="#FCD34D"/><circle cx="268" cy="222" r="5" fill="#FCD34D"/></g>
+    <g id="bk11" opacity="0"><rect x="108" y="78" width="8" height="34" rx="3" fill="#FCD34D"/><rect x="140" y="72" width="8" height="40" rx="3" fill="#F472B6"/><rect x="172" y="68" width="8" height="44" rx="3" fill="#A78BFA"/><rect x="204" y="72" width="8" height="40" rx="3" fill="#34D399"/><rect x="236" y="78" width="8" height="34" rx="3" fill="#FB923C"/><rect x="268" y="72" width="8" height="40" rx="3" fill="#FCD34D"/></g>
+    <g id="bk12" opacity="0"><ellipse cx="112" cy="76" rx="6" ry="8" fill="#FCD34D"/><ellipse cx="144" cy="70" rx="6" ry="8" fill="#F472B6"/><ellipse cx="176" cy="66" rx="6" ry="8" fill="#A78BFA"/><ellipse cx="208" cy="70" rx="6" ry="8" fill="#34D399"/><ellipse cx="240" cy="76" rx="6" ry="8" fill="#FB923C"/><ellipse cx="272" cy="70" rx="6" ry="8" fill="#FCD34D"/></g>
+    <g id="bk13" opacity="0" fill="#FCD34D"><circle cx="112" cy="72" r="3"/><circle cx="144" cy="66" r="3"/><circle cx="176" cy="62" r="3"/><circle cx="208" cy="66" r="3"/><circle cx="240" cy="72" r="3"/><circle cx="272" cy="66" r="3"/></g>
+    <rect id="bks1" x="60" y="220" width="260" height="58" rx="10" fill="none" stroke="#BE185D" stroke-width="4" stroke-dasharray="644" stroke-dashoffset="644" style="transition:stroke-dashoffset 0.7s ease"/>
+    <rect id="bks2" x="60" y="155" width="260" height="70" rx="8" fill="none" stroke="#7C3AED" stroke-width="4" stroke-dasharray="672" stroke-dashoffset="672" style="transition:stroke-dashoffset 0.7s ease"/>
+    <rect id="bks3" x="60" y="108" width="260" height="52" rx="8" fill="none" stroke="#C2410C" stroke-width="4" stroke-dasharray="640" stroke-dashoffset="640" style="transition:stroke-dashoffset 0.6s ease"/>
+    <line id="bks4" x1="60" y1="278" x2="320" y2="278" stroke="#BE185D" stroke-width="3" stroke-linecap="round" stroke-dasharray="262" stroke-dashoffset="262" style="transition:stroke-dashoffset 0.5s ease"/>
+    <line id="bks5" x1="60" y1="225" x2="320" y2="225" stroke="#7C3AED" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="262" stroke-dashoffset="262" style="transition:stroke-dashoffset 0.4s ease"/>
+    <line id="bks6" x1="60" y1="160" x2="320" y2="160" stroke="#C2410C" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="262" stroke-dashoffset="262" style="transition:stroke-dashoffset 0.4s ease"/>
+  `, strokes:['bks1','bks2','bks3','bks4','bks5','bks6'],
+     colors:['bk1','bk2','bk3','bk4','bk5','bk6','bk7','bk8','bk9','bk10','bk11','bk12','bk13'] },
+
+  // ── 19. HOUSE ────────────────────────────────
+  { name:'house', svg:`
+    <rect id="ho1" x="0" y="0" width="380" height="300" fill="#EFF6FF" opacity="0"/>
+    <ellipse id="ho2" cx="190" cy="290" rx="175" ry="13" fill="#86EFAC" opacity="0"/>
+    <g id="ho3" opacity="0" fill="white"><ellipse cx="60" cy="60" rx="38" ry="22"/><ellipse cx="82" cy="44" rx="26" ry="20"/><ellipse cx="40" cy="52" rx="22" ry="17"/></g>
+    <polygon id="ho4" points="190,42 42,148 338,148" fill="#EF4444" opacity="0"/>
+    <rect id="ho5" x="70" y="145" width="240" height="130" rx="4" fill="#FEF9C3" opacity="0"/>
+    <rect id="ho6" x="148" y="200" width="44" height="75" rx="5" fill="#92400E" opacity="0"/>
+    <rect id="ho7" x="88" y="165" width="54" height="48" rx="5" fill="#BFDBFE" opacity="0"/>
+    <rect id="ho8" x="238" y="165" width="54" height="48" rx="5" fill="#BFDBFE" opacity="0"/>
+    <rect id="ho9" x="94" y="171" width="20" height="36" rx="3" fill="#93C5FD" opacity="0"/>
+    <rect id="ho10" x="116" y="171" width="20" height="36" rx="3" fill="#93C5FD" opacity="0"/>
+    <rect id="ho11" x="244" y="171" width="20" height="36" rx="3" fill="#93C5FD" opacity="0"/>
+    <rect id="ho12" x="266" y="171" width="20" height="36" rx="3" fill="#93C5FD" opacity="0"/>
+    <circle id="ho13" cx="186" cy="242" r="5" fill="#D97706" opacity="0"/>
+    <rect id="ho14" x="200" y="100" width="24" height="50" rx="4" fill="#D97706" opacity="0"/>
+    <path id="ho15" d="M200,100 Q212,85 224,100Z" fill="#D97706" opacity="0"/>
+    <g id="ho16" opacity="0" fill="#4ADE80"><rect x="72" y="268" width="18" height="22" rx="3"/><rect x="96" y="263" width="14" height="27" rx="3"/><rect x="270" y="268" width="18" height="22" rx="3"/><rect x="290" y="263" width="14" height="27" rx="3"/></g>
+    <polygon id="hos1" points="190,42 42,148 338,148" fill="none" stroke="#991B1B" stroke-width="4.5" stroke-dasharray="620" stroke-dashoffset="620" style="transition:stroke-dashoffset 0.7s ease"/>
+    <rect id="hos2" x="70" y="145" width="240" height="130" rx="4" fill="none" stroke="#92400E" stroke-width="4" stroke-dasharray="754" stroke-dashoffset="754" style="transition:stroke-dashoffset 0.7s ease"/>
+    <rect id="hos3" x="148" y="200" width="44" height="75" rx="5" fill="none" stroke="#92400E" stroke-width="3.5" stroke-dasharray="242" stroke-dashoffset="242" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="hos4" x="88" y="165" width="54" height="48" rx="5" fill="none" stroke="#1D4ED8" stroke-width="3" stroke-dasharray="212" stroke-dashoffset="212" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="hos5" x="238" y="165" width="54" height="48" rx="5" fill="none" stroke="#1D4ED8" stroke-width="3" stroke-dasharray="212" stroke-dashoffset="212" style="transition:stroke-dashoffset 0.4s ease"/>
+    <line id="hos6" x1="105" y1="165" x2="105" y2="213" stroke="#1D4ED8" stroke-width="2" stroke-dasharray="48" stroke-dashoffset="48" style="transition:stroke-dashoffset 0.3s ease"/>
+    <line id="hos7" x1="255" y1="165" x2="255" y2="213" stroke="#1D4ED8" stroke-width="2" stroke-dasharray="48" stroke-dashoffset="48" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="hos8" x="200" y="100" width="24" height="50" rx="4" fill="none" stroke="#92400E" stroke-width="2.5" stroke-dasharray="152" stroke-dashoffset="152" style="transition:stroke-dashoffset 0.4s ease"/>
+    <line id="hos9" x1="15" y1="285" x2="365" y2="285" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" stroke-dasharray="352" stroke-dashoffset="352" style="transition:stroke-dashoffset 0.5s ease"/>
+  `, strokes:['hos1','hos2','hos3','hos4','hos5','hos6','hos7','hos8','hos9'],
+     colors:['ho1','ho2','ho3','ho4','ho5','ho6','ho7','ho8','ho9','ho10','ho11','ho12','ho13','ho14','ho15','ho16'] },
+
+
+  // ── 20. RAINBOW ──────────────────────────────
+  { name:'rainbow', svg:`
+    <rect id="rw1" x="0" y="0" width="380" height="300" fill="#EFF6FF" opacity="0"/>
+    <g id="rw2" opacity="0"><rect x="0" y="230" width="380" height="70" fill="#86EFAC"/><ellipse cx="190" cy="230" rx="210" ry="22" fill="#4ADE80"/></g>
+    <g id="rw3" opacity="0" fill="white"><ellipse cx="62" cy="105" rx="46" ry="28"/><ellipse cx="88" cy="84" rx="34" ry="28"/><ellipse cx="38" cy="94" rx="28" ry="22"/><ellipse cx="318" cy="98" rx="44" ry="26"/><ellipse cx="344" cy="78" rx="32" ry="26"/><ellipse cx="294" cy="90" rx="26" ry="20"/></g>
+    <path id="rw4" d="M28,232 Q28,80 190,80 Q352,80 352,232" fill="none" stroke="#EF4444" stroke-width="20" stroke-linecap="round" opacity="0"/>
+    <path id="rw5" d="M50,232 Q50,100 190,100 Q330,100 330,232" fill="none" stroke="#FB923C" stroke-width="18" stroke-linecap="round" opacity="0"/>
+    <path id="rw6" d="M72,232 Q72,120 190,120 Q308,120 308,232" fill="none" stroke="#FCD34D" stroke-width="16" stroke-linecap="round" opacity="0"/>
+    <path id="rw7" d="M94,232 Q94,140 190,140 Q286,140 286,232" fill="none" stroke="#4ADE80" stroke-width="14" stroke-linecap="round" opacity="0"/>
+    <path id="rw8" d="M116,232 Q116,158 190,158 Q264,158 264,232" fill="none" stroke="#60A5FA" stroke-width="12" stroke-linecap="round" opacity="0"/>
+    <path id="rw9" d="M138,232 Q138,176 190,176 Q242,176 242,232" fill="none" stroke="#A78BFA" stroke-width="10" stroke-linecap="round" opacity="0"/>
+    <g id="rw10" opacity="0"><ellipse cx="68" cy="235" rx="30" ry="20" fill="white"/><ellipse cx="50" cy="228" rx="22" ry="18" fill="white"/><ellipse cx="88" cy="226" rx="20" ry="16" fill="white"/></g>
+    <g id="rw11" opacity="0"><ellipse cx="312" cy="235" rx="30" ry="20" fill="white"/><ellipse cx="294" cy="228" rx="22" ry="18" fill="white"/><ellipse cx="332" cy="226" rx="20" ry="16" fill="white"/></g>
+    <g id="rw12" opacity="0" fill="#FCD34D"><polygon points="42,60 44,68 52,68 46,73 48,81 42,76 36,81 38,73 32,68 40,68"/><polygon points="335,52 337,60 345,60 339,65 341,73 335,68 329,73 331,65 325,60 333,60"/></g>
+    <path id="rws1" d="M28,232 Q28,80 190,80 Q352,80 352,232" fill="none" stroke="#DC2626" stroke-width="5" stroke-linecap="round" stroke-dasharray="560" stroke-dashoffset="560" style="transition:stroke-dashoffset 0.7s ease"/>
+    <path id="rws2" d="M94,232 Q94,140 190,140 Q286,140 286,232" fill="none" stroke="#16A34A" stroke-width="4" stroke-linecap="round" stroke-dasharray="368" stroke-dashoffset="368" style="transition:stroke-dashoffset 0.5s ease"/>
+    <path id="rws3" d="M138,232 Q138,176 190,176 Q242,176 242,232" fill="none" stroke="#7C3AED" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="248" stroke-dashoffset="248" style="transition:stroke-dashoffset 0.4s ease"/>
+    <line id="rws4" x1="15" y1="250" x2="365" y2="250" stroke="#15803D" stroke-width="3" stroke-linecap="round" stroke-dasharray="352" stroke-dashoffset="352" style="transition:stroke-dashoffset 0.5s ease"/>
+  `, strokes:['rws1','rws2','rws3','rws4'],
+     colors:['rw1','rw2','rw3','rw4','rw5','rw6','rw7','rw8','rw9','rw10','rw11','rw12'] },
+
+  // ── 21. BEACH SCENE ──────────────────────────
+  { name:'beach', svg:`
+    <rect id="bc1" x="0" y="0" width="380" height="300" fill="#BAE6FD" opacity="0"/>
+    <rect id="bc2" x="0" y="185" width="380" height="115" fill="#FCD34D" opacity="0"/>
+    <rect id="bc3" x="0" y="210" width="380" height="90" fill="#FDE68A" opacity="0"/>
+    <g id="bc4" opacity="0"><rect x="0" y="182" width="380" height="40" fill="#38BDF8"/><ellipse cx="190" cy="182" rx="220" ry="26" fill="#7DD3FC"/></g>
+    <g id="bc5" opacity="0" fill="white"><ellipse cx="60" cy="68" rx="44" ry="26"/><ellipse cx="86" cy="50" rx="32" ry="26"/><ellipse cx="38" cy="58" rx="28" ry="22"/><ellipse cx="310" cy="62" rx="40" ry="24"/><ellipse cx="334" cy="46" rx="28" ry="22"/></g>
+    <circle id="bc6" cx="308" cy="75" r="46" fill="#FCD34D" opacity="0"/>
+    <circle id="bc7" cx="308" cy="75" r="38" fill="#FDE68A" opacity="0"/>
+    <g id="bc8" opacity="0"><line x1="308" y1="18" x2="308" y2="26" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/><line x1="308" y1="124" x2="308" y2="132" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/><line x1="251" y1="75" x2="259" y2="75" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/><line x1="357" y1="75" x2="365" y2="75" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/><line x1="268" y1="34" x2="274" y2="40" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/><line x1="342" y1="110" x2="348" y2="116" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/><line x1="342" y1="34" x2="348" y2="40" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/><line x1="268" y1="110" x2="274" y2="116" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/></g>
+    <line id="bc9" x1="105" y1="170" x2="105" y2="275" stroke="#92400E" stroke-width="5" stroke-linecap="round" opacity="0"/>
+    <path id="bc10" d="M105,170 Q155,156 185,176 Q155,190 105,183Z" fill="#EF4444" opacity="0"/>
+    <path id="bc11" d="M105,183 Q140,193 170,188 Q148,203 105,198Z" fill="#FCD34D" opacity="0"/>
+    <ellipse id="bc12" cx="190" cy="258" rx="52" ry="22" fill="#FDE68A" opacity="0"/>
+    <g id="bc13" opacity="0"><ellipse cx="178" cy="252" rx="28" ry="14" fill="#FECDD3"/><circle cx="178" cy="250" r="5" fill="#BE185D"/></g>
+    <g id="bc14" opacity="0" fill="#60A5FA"><path d="M30,198 Q48,191 55,203 Q48,209 30,206Z"/><path d="M325,194 Q343,187 350,199 Q343,205 325,202Z"/></g>
+    <g id="bc15" opacity="0" fill="#FCD34D"><circle cx="230" cy="218" r="5"/><circle cx="245" cy="231" r="4"/><circle cx="220" cy="235" r="5"/><circle cx="260" cy="221" r="4"/><circle cx="255" cy="243" r="5"/></g>
+    <line id="bc9s" x1="105" y1="170" x2="105" y2="275" stroke="#92400E" stroke-width="4" stroke-linecap="round" stroke-dasharray="107" stroke-dashoffset="107" style="transition:stroke-dashoffset 0.5s ease"/>
+    <path id="bc10s" d="M105,170 Q155,156 185,176 Q155,190 105,183Z" fill="none" stroke="#991B1B" stroke-width="3" stroke-dasharray="170" stroke-dashoffset="170" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="bc11s" d="M105,183 Q140,193 170,188 Q148,203 105,198Z" fill="none" stroke="#D97706" stroke-width="3" stroke-dasharray="140" stroke-dashoffset="140" style="transition:stroke-dashoffset 0.4s ease"/>
+    <ellipse id="bc12s" cx="190" cy="258" rx="52" ry="22" fill="none" stroke="#92400E" stroke-width="3" stroke-dasharray="240" stroke-dashoffset="240" style="transition:stroke-dashoffset 0.5s ease"/>
+    <circle id="bc13s" cx="308" cy="75" r="46" fill="none" stroke="#F59E0B" stroke-width="3.5" stroke-dasharray="289" stroke-dashoffset="289" style="transition:stroke-dashoffset 0.5s ease"/>
+    <line id="bc14s" x1="15" y1="295" x2="365" y2="295" stroke="#92400E" stroke-width="3" stroke-linecap="round" stroke-dasharray="352" stroke-dashoffset="352" style="transition:stroke-dashoffset 0.5s ease"/>
+  `, strokes:['bc9s','bc10s','bc11s','bc12s','bc13s','bc14s'],
+     colors:['bc1','bc2','bc3','bc4','bc5','bc6','bc7','bc8','bc9','bc10','bc11','bc12','bc13','bc14','bc15'] },
+
+  // ── 22. T-REX ────────────────────────────────
+  { name:'trex', svg:`
+    <rect id="tx1" x="0" y="0" width="380" height="300" fill="#FEF9C3" opacity="0"/>
+    <ellipse id="tx2" cx="190" cy="290" rx="175" ry="14" fill="#86EFAC" opacity="0"/>
+    <g id="tx3" opacity="0" fill="white"><ellipse cx="52" cy="50" rx="36" ry="20"/><ellipse cx="70" cy="36" rx="24" ry="18"/><ellipse cx="36" cy="42" rx="20" ry="15"/></g>
+    <ellipse id="tx4" cx="195" cy="195" rx="88" ry="72" fill="#A3E635" opacity="0"/>
+    <path id="tx5" d="M228,138 C232,105 238,80 244,62 C250,44 258,34 264,38 C270,42 266,58 258,76 C250,94 244,115 240,138Z" fill="#A3E635" opacity="0"/>
+    <ellipse id="tx6" cx="268" cy="50" rx="36" ry="26" fill="#A3E635" opacity="0"/>
+    <path id="tx7" d="M290,46 C303,42 316,44 320,52 C324,60 318,70 305,72 C295,74 284,68 282,60Z" fill="#BEF264" opacity="0"/>
+    <ellipse id="tx8" cx="180" cy="210" rx="55" ry="44" fill="#BEF264" opacity="0"/>
+    <path id="tx9" d="M108,218 C84,226 60,236 44,250 C34,258 32,268 42,270 C56,270 78,256 96,246 C116,236 128,226 130,216Z" fill="#A3E635" opacity="0"/>
+    <g id="tx10" opacity="0"><rect x="148" y="255" width="30" height="36" rx="10" fill="#84CC16"/><rect x="210" y="258" width="30" height="32" rx="10" fill="#84CC16"/></g>
+    <g id="tx11" opacity="0" fill="#65A30D"><rect x="146" y="283" width="18" height="10" rx="4"/><rect x="166" y="283" width="12" height="10" rx="4"/><rect x="208" y="283" width="18" height="10" rx="4"/><rect x="228" y="283" width="12" height="10" rx="4"/></g>
+    <path id="tx12" d="M248,148 C256,142 264,138 270,144 C276,150 272,160 262,164 C254,168 244,163 244,156Z" fill="#84CC16" opacity="0"/>
+    <polygon id="tx13" points="215,126 222,100 229,126" fill="#FB923C" opacity="0"/>
+    <polygon id="tx14" points="226,118 234,90 242,116" fill="#FB923C" opacity="0"/>
+    <polygon id="tx15" points="237,116 244,88 252,114" fill="#FB923C" opacity="0"/>
+    <circle id="tx16" cx="260" cy="44" r="9" fill="#1E3A5F" opacity="0"/>
+    <circle id="tx17" cx="263" cy="41" r="3" fill="white" opacity="0"/>
+    <path id="tx18" d="M292,66 Q304,74 314,66" fill="none" stroke="#3F6212" stroke-width="2.5" stroke-linecap="round" opacity="0"/>
+    <g id="tx19" opacity="0"><line x1="292" y1="52" x2="298" y2="44" stroke="#3F6212" stroke-width="2.5" stroke-linecap="round"/><line x1="304" y1="48" x2="308" y2="40" stroke="#3F6212" stroke-width="2.5" stroke-linecap="round"/><line x1="315" y1="52" x2="320" y2="44" stroke="#3F6212" stroke-width="2.5" stroke-linecap="round"/></g>
+    <ellipse id="txs1" cx="195" cy="195" rx="88" ry="72" fill="none" stroke="#3F6212" stroke-width="4" stroke-dasharray="512" stroke-dashoffset="512" style="transition:stroke-dashoffset 0.6s ease"/>
+    <path id="txs2" d="M228,138 C232,105 238,80 244,62 C250,44 258,34 264,38 C270,42 266,58 258,76 C250,94 244,115 240,138Z" fill="none" stroke="#3F6212" stroke-width="4" stroke-dasharray="260" stroke-dashoffset="260" style="transition:stroke-dashoffset 0.5s ease"/>
+    <ellipse id="txs3" cx="268" cy="50" rx="36" ry="26" fill="none" stroke="#3F6212" stroke-width="4" stroke-dasharray="200" stroke-dashoffset="200" style="transition:stroke-dashoffset 0.5s ease"/>
+    <path id="txs4" d="M290,46 C303,42 316,44 320,52 C324,60 318,70 305,72 C295,74 284,68 282,60Z" fill="none" stroke="#3F6212" stroke-width="3" stroke-dasharray="118" stroke-dashoffset="118" style="transition:stroke-dashoffset 0.4s ease"/>
+    <ellipse id="txs5" cx="180" cy="210" rx="55" ry="44" fill="none" stroke="#3F6212" stroke-width="2.5" stroke-dasharray="316" stroke-dashoffset="316" style="transition:stroke-dashoffset 0.5s ease"/>
+    <path id="txs6" d="M108,218 C84,226 60,236 44,250 C34,258 32,268 42,270 C56,270 78,256 96,246 C116,236 128,226 130,216Z" fill="none" stroke="#3F6212" stroke-width="3.5" stroke-dasharray="244" stroke-dashoffset="244" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="txs7" x="148" y="255" width="30" height="36" rx="10" fill="none" stroke="#3F6212" stroke-width="3.5" stroke-dasharray="136" stroke-dashoffset="136" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="txs8" x="210" y="258" width="30" height="32" rx="10" fill="none" stroke="#3F6212" stroke-width="3.5" stroke-dasharray="128" stroke-dashoffset="128" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="txs9" d="M248,148 C256,142 264,138 270,144 C276,150 272,160 262,164 C254,168 244,163 244,156Z" fill="none" stroke="#3F6212" stroke-width="3" stroke-dasharray="108" stroke-dashoffset="108" style="transition:stroke-dashoffset 0.3s ease"/>
+    <polygon id="txs10" points="215,126 222,100 229,126" fill="none" stroke="#3F6212" stroke-width="2.5" stroke-dasharray="90" stroke-dashoffset="90" style="transition:stroke-dashoffset 0.3s ease"/>
+    <polygon id="txs11" points="226,118 234,90 242,116" fill="none" stroke="#3F6212" stroke-width="2.5" stroke-dasharray="96" stroke-dashoffset="96" style="transition:stroke-dashoffset 0.3s ease"/>
+    <polygon id="txs12" points="237,116 244,88 252,114" fill="none" stroke="#3F6212" stroke-width="2.5" stroke-dasharray="96" stroke-dashoffset="96" style="transition:stroke-dashoffset 0.3s ease"/>
+    <circle id="txs13" cx="260" cy="44" r="9" fill="none" stroke="#3F6212" stroke-width="3" stroke-dasharray="57" stroke-dashoffset="57" style="transition:stroke-dashoffset 0.3s ease"/>
+    <line id="txs14" x1="15" y1="285" x2="365" y2="285" stroke="#3F6212" stroke-width="3" stroke-linecap="round" stroke-dasharray="352" stroke-dashoffset="352" style="transition:stroke-dashoffset 0.5s ease"/>
+  `, strokes:['txs1','txs2','txs3','txs4','txs5','txs6','txs7','txs8','txs9','txs10','txs11','txs12','txs13','txs14'],
+     colors:['tx1','tx2','tx3','tx4','tx5','tx6','tx7','tx8','tx9','tx10','tx11','tx12','tx13','tx14','tx15','tx16','tx17','tx18','tx19'] },
+
+  // ── 23. HELICOPTER ───────────────────────────
+  { name:'helicopter', svg:`
+    <rect id="hc1" x="0" y="0" width="380" height="300" fill="#EFF6FF" opacity="0"/>
+    <ellipse id="hc2" cx="190" cy="290" rx="175" ry="13" fill="#86EFAC" opacity="0"/>
+    <g id="hc3" opacity="0" fill="white"><ellipse cx="80" cy="80" rx="44" ry="25"/><ellipse cx="102" cy="62" rx="30" ry="22"/><ellipse cx="58" cy="72" rx="26" ry="18"/><ellipse cx="300" cy="72" rx="40" ry="22"/><ellipse cx="322" cy="56" rx="26" ry="20"/></g>
+    <ellipse id="hc4" cx="175" cy="185" rx="115" ry="52" fill="#38BDF8" opacity="0"/>
+    <path id="hc5" d="M140,155 Q175,108 210,155Z" fill="#0EA5E9" opacity="0"/>
+    <rect id="hc6" x="268" y="174" width="68" height="22" rx="8" fill="#FCD34D" opacity="0"/>
+    <rect id="hc7" x="288" y="162" width="28" height="14" rx="5" fill="#FCD34D" opacity="0"/>
+    <g id="hc8" opacity="0" fill="#BFDBFE"><rect x="50" y="168" width="40" height="32" rx="7"/><rect x="102" y="168" width="40" height="32" rx="7"/><rect x="154" y="168" width="40" height="32" rx="7"/></g>
+    <rect id="hc9" x="273" y="195" width="60" height="8" rx="3" fill="#0284C7" opacity="0"/>
+    <line id="hc10" x1="175" y1="108" x2="175" y2="130" stroke="#0284C7" stroke-width="5" stroke-linecap="round" opacity="0"/>
+    <rect id="hc11" x="70" y="105" width="210" height="10" rx="5" fill="#0284C7" opacity="0"/>
+    <ellipse id="hc12" cx="175" cy="108" rx="8" ry="8" fill="#1D4ED8" opacity="0"/>
+    <ellipse id="hcs1" cx="175" cy="185" rx="115" ry="52" fill="none" stroke="#0369A1" stroke-width="4" stroke-dasharray="536" stroke-dashoffset="536" style="transition:stroke-dashoffset 0.7s ease"/>
+    <path id="hcs2" d="M140,155 Q175,108 210,155Z" fill="none" stroke="#0369A1" stroke-width="3.5" stroke-dasharray="200" stroke-dashoffset="200" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="hcs3" x="268" y="174" width="68" height="22" rx="8" fill="none" stroke="#0369A1" stroke-width="3" stroke-dasharray="184" stroke-dashoffset="184" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="hcs4" x="50" y="168" width="40" height="32" rx="7" fill="none" stroke="#0369A1" stroke-width="2.5" stroke-dasharray="148" stroke-dashoffset="148" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="hcs5" x="102" y="168" width="40" height="32" rx="7" fill="none" stroke="#0369A1" stroke-width="2.5" stroke-dasharray="148" stroke-dashoffset="148" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="hcs6" x="154" y="168" width="40" height="32" rx="7" fill="none" stroke="#0369A1" stroke-width="2.5" stroke-dasharray="148" stroke-dashoffset="148" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="hcs7" x="70" y="105" width="210" height="10" rx="5" fill="none" stroke="#0369A1" stroke-width="2.5" stroke-dasharray="448" stroke-dashoffset="448" style="transition:stroke-dashoffset 0.5s ease"/>
+    <line id="hcs8" x1="175" y1="108" x2="175" y2="130" stroke="#0369A1" stroke-width="3" stroke-linecap="round" stroke-dasharray="22" stroke-dashoffset="22" style="transition:stroke-dashoffset 0.3s ease"/>
+    <line id="hcs9" x1="15" y1="285" x2="365" y2="285" stroke="#86EFAC" stroke-width="3" stroke-linecap="round" stroke-dasharray="352" stroke-dashoffset="352" style="transition:stroke-dashoffset 0.5s ease"/>
+  `, strokes:['hcs1','hcs2','hcs3','hcs4','hcs5','hcs6','hcs7','hcs8','hcs9'],
+     colors:['hc1','hc2','hc3','hc4','hc5','hc6','hc7','hc8','hc9','hc10','hc11','hc12'] },
+
+  // ── 28. HOT AIR BALLOON ──────────────────────
+  { name:'hotairballoon', svg:`
+    <rect id="hb1" x="0" y="0" width="380" height="300" fill="#EFF6FF" opacity="0"/>
+    <ellipse id="hb2" cx="190" cy="290" rx="155" ry="13" fill="#86EFAC" opacity="0"/>
+    <g id="hb3" opacity="0" fill="white"><ellipse cx="42" cy="72" rx="36" ry="20"/><ellipse cx="62" cy="56" rx="24" ry="18"/><ellipse cx="24" cy="62" rx="20" ry="15"/><ellipse cx="338" cy="66" rx="32" ry="18"/><ellipse cx="358" cy="50" rx="22" ry="16"/></g>
+    <ellipse id="hb4" cx="190" cy="138" rx="108" ry="122" fill="#EF4444" opacity="0"/>
+    <path id="hb5" d="M82,138 Q82,16 190,16 Q298,16 298,138" fill="#FCD34D" opacity="0"/>
+    <path id="hb6" d="M118,155 Q118,52 190,52 Q262,52 262,155" fill="#EF4444" opacity="0"/>
+    <path id="hb7" d="M82,138 L118,155 M262,155 L298,138" fill="none" stroke="#C2410C" stroke-width="3" opacity="0"/>
+    <g id="hb8" opacity="0"><line x1="190" y1="16" x2="190" y2="260" stroke="#C2410C" stroke-width="2.5" stroke-dasharray="6,6"/></g>
+    <rect id="hb9" x="152" y="252" width="76" height="40" rx="8" fill="#92400E" opacity="0"/>
+    <rect id="hb10" x="162" y="244" width="56" height="16" rx="5" fill="#D97706" opacity="0"/>
+    <g id="hb11" opacity="0"><line x1="168" y1="252" x2="158" y2="260" stroke="#92400E" stroke-width="3" stroke-linecap="round"/><line x1="212" y1="252" x2="222" y2="260" stroke="#92400E" stroke-width="3" stroke-linecap="round"/></g>
+    <g id="hb12" opacity="0"><ellipse cx="150" cy="118" rx="28" ry="40" fill="#FB923C"/><ellipse cx="230" cy="118" rx="28" ry="40" fill="#FB923C"/></g>
+    <g id="hb13" opacity="0" fill="#FCD34D"><circle cx="42" cy="175" r="4"/><circle cx="338" cy="165" r="4"/></g>
+    <ellipse id="hbs1" cx="190" cy="138" rx="108" ry="122" fill="none" stroke="#991B1B" stroke-width="4" stroke-dasharray="730" stroke-dashoffset="730" style="transition:stroke-dashoffset 0.8s ease"/>
+    <path id="hbs2" d="M82,138 Q82,16 190,16 Q298,16 298,138" fill="none" stroke="#D97706" stroke-width="3.5" stroke-dasharray="360" stroke-dashoffset="360" style="transition:stroke-dashoffset 0.6s ease"/>
+    <rect id="hbs3" x="152" y="252" width="76" height="40" rx="8" fill="none" stroke="#92400E" stroke-width="3.5" stroke-dasharray="240" stroke-dashoffset="240" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="hbs4" x="162" y="244" width="56" height="16" rx="5" fill="none" stroke="#92400E" stroke-width="2.5" stroke-dasharray="152" stroke-dashoffset="152" style="transition:stroke-dashoffset 0.4s ease"/>
+    <line id="hbs5" x1="168" y1="252" x2="158" y2="260" stroke="#92400E" stroke-width="3" stroke-linecap="round" stroke-dasharray="14" stroke-dashoffset="14" style="transition:stroke-dashoffset 0.3s ease"/>
+    <line id="hbs6" x1="212" y1="252" x2="222" y2="260" stroke="#92400E" stroke-width="3" stroke-linecap="round" stroke-dasharray="14" stroke-dashoffset="14" style="transition:stroke-dashoffset 0.3s ease"/>
+  `, strokes:['hbs1','hbs2','hbs3','hbs4','hbs5','hbs6'],
+     colors:['hb1','hb2','hb3','hb4','hb5','hb6','hb7','hb8','hb9','hb10','hb11','hb12','hb13'] },
+
+  // ── 29. FIRE TRUCK ───────────────────────────
+  { name:'firetruck', svg:`
+    <rect id="ft1" x="0" y="0" width="380" height="300" fill="#FEF9C3" opacity="0"/>
+    <ellipse id="ft2" cx="190" cy="288" rx="175" ry="13" fill="#D1D5DB" opacity="0"/>
+    <rect id="ft3" x="25" y="168" width="330" height="88" rx="12" fill="#EF4444" opacity="0"/>
+    <rect id="ft4" x="248" y="138" width="108" height="38" rx="8" fill="#EF4444" opacity="0"/>
+    <rect id="ft5" x="258" y="146" width="44" height="24" rx="5" fill="#BFDBFE" opacity="0"/>
+    <rect id="ft6" x="308" y="148" width="38" height="22" rx="5" fill="#BFDBFE" opacity="0"/>
+    <rect id="ft7" x="25" y="185" width="330" height="8" rx="3" fill="#FCD34D" opacity="0"/>
+    <g id="ft8" opacity="0" fill="#FCD34D"><rect x="40" y="175" width="18" height="12" rx="3"/><rect x="66" y="175" width="18" height="12" rx="3"/></g>
+    <g id="ft9" opacity="0"><circle cx="85" cy="264" r="28" fill="#1a1a1a"/><circle cx="85" cy="264" r="18" fill="#6B7280"/><circle cx="85" cy="264" r="8" fill="#D1D5DB"/><circle cx="285" cy="264" r="28" fill="#1a1a1a"/><circle cx="285" cy="264" r="18" fill="#6B7280"/><circle cx="285" cy="264" r="8" fill="#D1D5DB"/></g>
+    <g id="ft10" opacity="0"><rect x="100" y="178" width="36" height="32" rx="5" fill="#BFDBFE"/><rect x="148" y="178" width="36" height="32" rx="5" fill="#BFDBFE"/><rect x="196" y="178" width="36" height="32" rx="5" fill="#BFDBFE"/></g>
+    <rect id="ft11" x="100" y="138" width="58" height="34" rx="6" fill="#DC2626" opacity="0"/>
+    <rect id="ft12" x="110" y="128" width="38" height="16" rx="5" fill="#B91C1C" opacity="0"/>
+    <g id="ft13" opacity="0" fill="#EF4444"><rect x="25" y="236" width="14" height="20" rx="4"/><rect x="341" y="236" width="14" height="20" rx="4"/></g>
+    <path id="fts1" d="M25,168 L355,168 L355,256 Q330,268 190,270 Q50,268 25,256Z" fill="none" stroke="#991B1B" stroke-width="4" stroke-dasharray="860" stroke-dashoffset="860" style="transition:stroke-dashoffset 0.8s ease"/>
+    <rect id="fts2" x="248" y="138" width="108" height="38" rx="8" fill="none" stroke="#991B1B" stroke-width="3.5" stroke-dasharray="300" stroke-dashoffset="300" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="fts3" x="100" y="138" width="58" height="34" rx="6" fill="none" stroke="#991B1B" stroke-width="3" stroke-dasharray="192" stroke-dashoffset="192" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="fts4" cx="85" cy="264" r="28" fill="none" stroke="#1a1a1a" stroke-width="4" stroke-dasharray="176" stroke-dashoffset="176" style="transition:stroke-dashoffset 0.5s ease"/>
+    <circle id="fts5" cx="285" cy="264" r="28" fill="none" stroke="#1a1a1a" stroke-width="4" stroke-dasharray="176" stroke-dashoffset="176" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="fts6" x="100" y="178" width="36" height="32" rx="5" fill="none" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="140" stroke-dashoffset="140" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="fts7" x="148" y="178" width="36" height="32" rx="5" fill="none" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="140" stroke-dashoffset="140" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="fts8" x="196" y="178" width="36" height="32" rx="5" fill="none" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="140" stroke-dashoffset="140" style="transition:stroke-dashoffset 0.3s ease"/>
+    <line id="fts9" x1="15" y1="283" x2="365" y2="283" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" stroke-dasharray="352" stroke-dashoffset="352" style="transition:stroke-dashoffset 0.5s ease"/>
+  `, strokes:['fts1','fts2','fts3','fts4','fts5','fts6','fts7','fts8','fts9'],
+     colors:['ft1','ft2','ft3','ft4','ft5','ft6','ft7','ft8','ft9','ft10','ft11','ft12','ft13'] },
+
+  // ── 30. VOLCANO ──────────────────────────────
+  { name:'volcano', svg:`
+    <rect id="vo1" x="0" y="0" width="380" height="300" fill="#1E1B4B" opacity="0"/>
+    <g id="vo2" opacity="0" fill="#FDE68A"><circle cx="30" cy="30" r="2.5"/><circle cx="80" cy="18" r="2"/><circle cx="340" cy="25" r="2.5"/><circle cx="360" cy="65" r="2"/><circle cx="20" cy="120" r="2"/><circle cx="355" cy="140" r="2.5"/></g>
+    <ellipse id="vo3" cx="190" cy="286" rx="190" ry="16" fill="#292524" opacity="0"/>
+    <polygon id="vo4" points="190,30 48,286 332,286" fill="#44403C" opacity="0"/>
+    <polygon id="vo5" points="190,30 90,286 290,286" fill="#57534E" opacity="0"/>
+    <polygon id="vo6" points="190,30 130,286 250,286" fill="#78716C" opacity="0"/>
+    <ellipse id="vo7" cx="190" cy="32" rx="36" ry="22" fill="#EF4444" opacity="0"/>
+    <ellipse id="vo8" cx="190" cy="30" rx="26" ry="16" fill="#F97316" opacity="0"/>
+    <ellipse id="vo9" cx="190" cy="28" rx="16" ry="10" fill="#FCD34D" opacity="0"/>
+    <g id="vo10" opacity="0"><path d="M175,38 Q168,18 172,5 Q178,-5 184,5 Q188,18 183,38" fill="#EF4444"/><path d="M190,35 Q186,15 190,2 Q194,15 190,35" fill="#FB923C"/><path d="M205,38 Q210,18 208,5 Q214,-5 218,8 Q220,20 212,38" fill="#EF4444"/></g>
+    <g id="vo11" opacity="0"><path d="M162,50 Q140,90 120,130 Q100,160 90,180" fill="none" stroke="#EF4444" stroke-width="6" stroke-linecap="round"/><path d="M218,50 Q240,90 260,130 Q278,158 288,178" fill="none" stroke="#F97316" stroke-width="5" stroke-linecap="round"/><path d="M178,52 Q168,80 158,110" fill="none" stroke="#FCD34D" stroke-width="4" stroke-linecap="round"/></g>
+    <g id="vo12" opacity="0" fill="#EF4444"><circle cx="100" cy="188" r="8"/><circle cx="112" cy="200" r="6"/><circle cx="280" cy="192" r="8"/><circle cx="268" cy="204" r="6"/><circle cx="148" cy="220" r="7"/><circle cx="232" cy="218" r="7"/></g>
+    <polygon id="vos1" points="190,30 48,286 332,286" fill="none" stroke="#78716C" stroke-width="4" stroke-dasharray="720" stroke-dashoffset="720" style="transition:stroke-dashoffset 0.8s ease"/>
+    <ellipse id="vos2" cx="190" cy="32" rx="36" ry="22" fill="none" stroke="#DC2626" stroke-width="4" stroke-dasharray="185" stroke-dashoffset="185" style="transition:stroke-dashoffset 0.5s ease"/>
+    <ellipse id="vos3" cx="190" cy="28" rx="16" ry="10" fill="none" stroke="#F59E0B" stroke-width="3" stroke-dasharray="83" stroke-dashoffset="83" style="transition:stroke-dashoffset 0.3s ease"/>
+    <path id="vos4" d="M162,50 Q140,90 120,130 Q100,160 90,180" fill="none" stroke="#DC2626" stroke-width="4" stroke-linecap="round" stroke-dasharray="160" stroke-dashoffset="160" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="vos5" d="M218,50 Q240,90 260,130 Q278,158 288,178" fill="none" stroke="#EA580C" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="160" stroke-dashoffset="160" style="transition:stroke-dashoffset 0.4s ease"/>
+  `, strokes:['vos1','vos2','vos3','vos4','vos5'],
+     colors:['vo1','vo2','vo3','vo4','vo5','vo6','vo7','vo8','vo9','vo10','vo11','vo12'] },
+
+  // ── 31. CASTLE ───────────────────────────────
+  { name:'castle', svg:`
+    <rect id="cs1" x="0" y="0" width="380" height="300" fill="#EFF6FF" opacity="0"/>
+    <ellipse id="cs2" cx="190" cy="290" rx="175" ry="13" fill="#86EFAC" opacity="0"/>
+    <g id="cs3" opacity="0" fill="white"><ellipse cx="45" cy="65" rx="38" ry="22"/><ellipse cx="66" cy="48" rx="26" ry="20"/><ellipse cx="26" cy="56" rx="22" ry="17"/></g>
+    <rect id="cs4" x="60" y="150" width="260" height="130" rx="4" fill="#94A3B8" opacity="0"/>
+    <rect id="cs5" x="28" y="120" width="80" height="165" rx="4" fill="#94A3B8" opacity="0"/>
+    <rect id="cs6" x="272" y="120" width="80" height="165" rx="4" fill="#94A3B8" opacity="0"/>
+    <g id="cs7" opacity="0" fill="#64748B"><rect x="28" y="100" width="18" height="22" rx="2"/><rect x="52" y="100" width="18" height="22" rx="2"/><rect x="76" y="100" width="18" height="22" rx="2"/><rect x="272" y="100" width="18" height="22" rx="2"/><rect x="296" y="100" width="18" height="22" rx="2"/><rect x="320" y="100" width="18" height="22" rx="2"/><rect x="155" y="130" width="18" height="22" rx="2"/><rect x="179" y="130" width="18" height="22" rx="2"/><rect x="203" y="130" width="18" height="22" rx="2"/></g>
+    <path id="cs8" d="M155,152 Q190,118 225,152Z" fill="#64748B" opacity="0"/>
+    <rect id="cs9" x="160" y="215" width="60" height="65" rx="5" fill="#475569" opacity="0"/>
+    <path id="cs10" d="M160,215 Q190,198 220,215Z" fill="#475569" opacity="0"/>
+    <g id="cs11" opacity="0" fill="#BFDBFE"><rect x="80" y="160" width="32" height="36" rx="5"/><rect x="268" y="160" width="32" height="36" rx="5"/><rect x="130" y="168" width="24" height="28" rx="4"/><rect x="226" y="168" width="24" height="28" rx="4"/></g>
+    <g id="cs12" opacity="0"><rect x="36" y="155" width="14" height="30" rx="3" fill="#BFDBFE"/><rect x="280" y="155" width="14" height="30" rx="3" fill="#BFDBFE"/></g>
+    <g id="cs13" opacity="0" fill="#EF4444"><polygon points="190,60 188,120 192,120"/><polygon points="68,60 66,100 70,100"/><polygon points="312,60 310,100 314,100"/></g>
+    <rect id="css1" x="28" y="120" width="80" height="165" rx="4" fill="none" stroke="#475569" stroke-width="4" stroke-dasharray="504" stroke-dashoffset="504" style="transition:stroke-dashoffset 0.7s ease"/>
+    <rect id="css2" x="272" y="120" width="80" height="165" rx="4" fill="none" stroke="#475569" stroke-width="4" stroke-dasharray="504" stroke-dashoffset="504" style="transition:stroke-dashoffset 0.7s ease"/>
+    <rect id="css3" x="60" y="150" width="260" height="130" rx="4" fill="none" stroke="#475569" stroke-width="4" stroke-dasharray="784" stroke-dashoffset="784" style="transition:stroke-dashoffset 0.8s ease"/>
+    <rect id="css4" x="160" y="215" width="60" height="65" rx="5" fill="none" stroke="#475569" stroke-width="3.5" stroke-dasharray="258" stroke-dashoffset="258" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="css5" x="80" y="160" width="32" height="36" rx="5" fill="none" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="140" stroke-dashoffset="140" style="transition:stroke-dashoffset 0.3s ease"/>
+    <rect id="css6" x="268" y="160" width="32" height="36" rx="5" fill="none" stroke="#1D4ED8" stroke-width="2.5" stroke-dasharray="140" stroke-dashoffset="140" style="transition:stroke-dashoffset 0.3s ease"/>
+    <path id="css7" d="M155,152 Q190,118 225,152Z" fill="none" stroke="#475569" stroke-width="3" stroke-dasharray="120" stroke-dashoffset="120" style="transition:stroke-dashoffset 0.4s ease"/>
+    <line id="css8" x1="15" y1="285" x2="365" y2="285" stroke="#1a1a1a" stroke-width="3" stroke-linecap="round" stroke-dasharray="352" stroke-dashoffset="352" style="transition:stroke-dashoffset 0.5s ease"/>
+  `, strokes:['css1','css2','css3','css4','css5','css6','css7','css8'],
+     colors:['cs1','cs2','cs3','cs4','cs5','cs6','cs7','cs8','cs9','cs10','cs11','cs12','cs13'] },
+
+  // ── 32. UNDERWATER ───────────────────────────
+  { name:'underwater', svg:`
+    <rect id="uw1" x="0" y="0" width="380" height="300" fill="#0C4A6E" opacity="0"/>
+    <rect id="uw2" x="0" y="0" width="380" height="300" fill="#0369A1" opacity="0"/>
+    <rect id="uw3" x="0" y="0" width="380" height="300" fill="#0EA5E9" opacity="0"/>
+    <rect id="uw4" x="0" y="240" width="380" height="60" fill="#92400E" opacity="0"/>
+    <g id="uw5" opacity="0" fill="#D97706"><ellipse cx="60" cy="258" rx="22" ry="14"/><ellipse cx="130" cy="262" rx="18" ry="12"/><ellipse cx="250" cy="258" rx="20" ry="13"/><ellipse cx="320" cy="262" rx="16" ry="11"/></g>
+    <g id="uw6" opacity="0" fill="#16A34A"><rect x="40" y="220" width="8" height="30" rx="4"/><rect x="55" y="215" width="8" height="35" rx="4"/><rect x="48" y="210" width="6" height="40" rx="3"/><rect x="300" y="218" width="8" height="32" rx="4"/><rect x="315" y="212" width="8" height="38" rx="4"/><rect x="308" y="206" width="6" height="44" rx="3"/></g>
+    <rect id="uw7" x="148" y="195" width="84" height="55" rx="8" fill="#92400E" opacity="0"/>
+    <rect id="uw8" x="155" y="188" width="70" height="16" rx="5" fill="#D97706" opacity="0"/>
+    <g id="uw9" opacity="0" fill="#FCD34D"><circle cx="168" cy="215" r="6"/><circle cx="190" cy="210" r="5"/><circle cx="212" cy="215" r="6"/><circle cx="180" cy="228" r="5"/><circle cx="200" cy="228" r="5"/><circle cx="190" cy="238" r="7"/></g>
+    <path id="uw10" d="M80,155 Q110,140 130,155 Q110,170 80,165Z" fill="#F472B6" opacity="0"/>
+    <ellipse id="uw11" cx="130" cy="158" rx="8" ry="7" fill="#1a1a1a" opacity="0"/>
+    <circle id="uw12" cx="133" cy="155" r="3" fill="white" opacity="0"/>
+    <path id="uw13" d="M260,120 Q295,105 318,120 Q295,135 260,128Z" fill="#60A5FA" opacity="0"/>
+    <ellipse id="uw14" cx="260" cy="123" rx="8" ry="7" fill="#1a1a1a" opacity="0"/>
+    <circle id="uw15" cx="263" cy="120" r="3" fill="white" opacity="0"/>
+    <g id="uw16" opacity="0" fill="#FDE68A"><circle cx="160" cy="80" r="5"/><circle cx="200" cy="60" r="4"/><circle cx="240" cy="90" r="5"/><circle cx="100" cy="110" r="4"/><circle cx="310" cy="170" r="4"/></g>
+    <path id="uws1" d="M80,155 Q110,140 130,155 Q110,170 80,165Z" fill="none" stroke="#BE185D" stroke-width="3" stroke-dasharray="160" stroke-dashoffset="160" style="transition:stroke-dashoffset 0.4s ease"/>
+    <path id="uws2" d="M260,120 Q295,105 318,120 Q295,135 260,128Z" fill="none" stroke="#1D4ED8" stroke-width="3" stroke-dasharray="160" stroke-dashoffset="160" style="transition:stroke-dashoffset 0.4s ease"/>
+    <rect id="uws3" x="148" y="195" width="84" height="55" rx="8" fill="none" stroke="#92400E" stroke-width="3.5" stroke-dasharray="284" stroke-dashoffset="284" style="transition:stroke-dashoffset 0.5s ease"/>
+    <rect id="uws4" x="155" y="188" width="70" height="16" rx="5" fill="none" stroke="#D97706" stroke-width="2.5" stroke-dasharray="180" stroke-dashoffset="180" style="transition:stroke-dashoffset 0.4s ease"/>
+    <ellipse id="uws5" cx="130" cy="158" rx="8" ry="7" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="48" stroke-dashoffset="48" style="transition:stroke-dashoffset 0.3s ease"/>
+    <ellipse id="uws6" cx="260" cy="123" rx="8" ry="7" fill="none" stroke="#333" stroke-width="2.5" stroke-dasharray="48" stroke-dashoffset="48" style="transition:stroke-dashoffset 0.3s ease"/>
+  `, strokes:['uws1','uws2','uws3','uws4','uws5','uws6'],
+     colors:['uw1','uw2','uw3','uw4','uw5','uw6','uw7','uw8','uw9','uw10','uw11','uw12','uw13','uw14','uw15','uw16'] },
+
+  // ── 33. DONUT ────────────────────────────────
+  { name:'donut', svg:`
+    <rect id="dn_bg" x="0" y="0" width="380" height="280" fill="#FEF9C3" opacity="0"/>
+    <ellipse id="dn_plate" cx="190" cy="242" rx="162" ry="22" fill="#E5E7EB" opacity="0"/>
+    <ellipse id="dn_plate2" cx="190" cy="238" rx="150" ry="16" fill="#F3F4F6" opacity="0"/>
+    <ellipse id="dn_sha" cx="108" cy="245" rx="88" ry="10" fill="#D1D5DB" opacity="0"/>
+    <circle id="dn_a1" cx="108" cy="162" r="82" fill="#D97706" opacity="0"/>
+    <circle id="dn_a2" cx="108" cy="162" r="72" fill="#F472B6" opacity="0"/>
+    <path id="dn_a3" d="M60,110 Q70,88 108,82 Q146,88 156,110 Q148,118 132,114 Q120,108 108,108 Q96,108 84,114 Q68,118 60,110Z" fill="#FB7BB8" opacity="0"/>
+    <circle id="dn_a4" cx="108" cy="162" r="30" fill="#FEF9C3" opacity="0"/>
+    <g id="dn_a5" opacity="0">
+      <ellipse cx="68" cy="108" rx="9" ry="6" fill="white" transform="rotate(-30,68,108)"/>
+      <ellipse cx="100" cy="90" rx="9" ry="6" fill="white" transform="rotate(-5,100,90)"/>
+      <ellipse cx="136" cy="92" rx="9" ry="6" fill="white" transform="rotate(15,136,92)"/>
+      <ellipse cx="158" cy="118" rx="9" ry="6" fill="white" transform="rotate(35,158,118)"/>
+      <ellipse cx="162" cy="152" rx="9" ry="6" fill="white" transform="rotate(60,162,152)"/>
+      <ellipse cx="148" cy="188" rx="9" ry="6" fill="white" transform="rotate(80,148,188)"/>
+      <ellipse cx="68" cy="192" rx="9" ry="6" fill="white" transform="rotate(-80,68,192)"/>
+      <ellipse cx="48" cy="158" rx="9" ry="6" fill="white" transform="rotate(-60,48,158)"/>
+      <ellipse cx="52" cy="122" rx="9" ry="6" fill="white" transform="rotate(-40,52,122)"/>
+    </g>
+    <g id="dn_a6" opacity="0">
+      <rect x="80" y="91" width="12" height="5" rx="2.5" fill="#3B82F6" transform="rotate(-20,80,91)"/>
+      <rect x="112" y="84" width="12" height="5" rx="2.5" fill="#EF4444" transform="rotate(10,112,84)"/>
+      <rect x="145" y="100" width="12" height="5" rx="2.5" fill="#A78BFA" transform="rotate(35,145,100)"/>
+      <rect x="158" y="136" width="12" height="5" rx="2.5" fill="#34D399" transform="rotate(65,158,136)"/>
+      <rect x="148" y="175" width="12" height="5" rx="2.5" fill="#F97316" transform="rotate(85,148,175)"/>
+      <rect x="60" y="178" width="12" height="5" rx="2.5" fill="#EF4444" transform="rotate(-85,60,178)"/>
+      <rect x="48" y="138" width="12" height="5" rx="2.5" fill="#3B82F6" transform="rotate(-55,48,138)"/>
+      <rect x="58" y="104" width="12" height="5" rx="2.5" fill="#FCD34D" transform="rotate(-30,58,104)"/>
+    </g>
+    <ellipse id="dn_shb" cx="272" cy="238" rx="88" ry="10" fill="#D1D5DB" opacity="0"/>
+    <circle id="dn_b1" cx="272" cy="148" r="82" fill="#D97706" opacity="0"/>
+    <circle id="dn_b2" cx="272" cy="148" r="72" fill="#92400E" opacity="0"/>
+    <path id="dn_b3" d="M224,96 Q234,74 272,68 Q310,74 320,96 Q312,104 296,100 Q284,94 272,94 Q260,94 248,100 Q232,104 224,96Z" fill="#A05020" opacity="0"/>
+    <circle id="dn_b4" cx="272" cy="148" r="30" fill="#FEF9C3" opacity="0"/>
+    <ellipse id="dn_shine_a" cx="85" cy="118" rx="20" ry="10" fill="white" opacity="0" style="transition:opacity 0.5s ease"/>
+    <ellipse id="dn_shine_b" cx="250" cy="104" rx="20" ry="10" fill="white" opacity="0" style="transition:opacity 0.5s ease"/>
+    <g id="dn_extra_a" opacity="0">
+      <rect x="95" y="196" width="12" height="5" rx="2.5" fill="#F472B6" transform="rotate(-100,95,196)"/>
+      <rect x="124" y="205" width="12" height="5" rx="2.5" fill="#A78BFA" transform="rotate(-120,124,205)"/>
+    </g>
+    <g id="dn_extra_b" opacity="0">
+      <rect x="258" y="182" width="12" height="5" rx="2.5" fill="#FCD34D" transform="rotate(-100,258,182)"/>
+      <rect x="287" y="188" width="12" height="5" rx="2.5" fill="#60A5FA" transform="rotate(-120,287,188)"/>
+    </g>
+    <g id="dn_crumbs" opacity="0" fill="#D97706">
+      <circle cx="158" cy="248" r="3"/><circle cx="172" cy="252" r="2.5"/><circle cx="210" cy="250" r="3"/>
+      <circle cx="226" cy="246" r="2.5"/><circle cx="190" cy="255" r="2"/>
+    </g>
+    <g id="dn_b5" opacity="0">
+      <ellipse cx="232" cy="94" rx="9" ry="6" fill="white" opacity="0.7" transform="rotate(-30,232,94)"/>
+      <ellipse cx="264" cy="76" rx="9" ry="6" fill="white" opacity="0.7" transform="rotate(-5,264,76)"/>
+      <ellipse cx="300" cy="78" rx="9" ry="6" fill="white" opacity="0.7" transform="rotate(15,300,78)"/>
+      <ellipse cx="322" cy="104" rx="9" ry="6" fill="white" opacity="0.7" transform="rotate(35,322,104)"/>
+      <ellipse cx="326" cy="140" rx="9" ry="6" fill="white" opacity="0.7" transform="rotate(60,326,140)"/>
+      <ellipse cx="312" cy="176" rx="9" ry="6" fill="white" opacity="0.7" transform="rotate(80,312,176)"/>
+      <ellipse cx="232" cy="178" rx="9" ry="6" fill="white" opacity="0.7" transform="rotate(-80,232,178)"/>
+      <ellipse cx="212" cy="144" rx="9" ry="6" fill="white" opacity="0.7" transform="rotate(-60,212,144)"/>
+      <ellipse cx="216" cy="108" rx="9" ry="6" fill="white" opacity="0.7" transform="rotate(-40,216,108)"/>
+    </g>
+    <g id="dn_b6" opacity="0">
+      <rect x="244" y="77" width="12" height="5" rx="2.5" fill="#F472B6" transform="rotate(-20,244,77)"/>
+      <rect x="278" y="70" width="12" height="5" rx="2.5" fill="#FCD34D" transform="rotate(10,278,70)"/>
+      <rect x="310" y="86" width="12" height="5" rx="2.5" fill="#60A5FA" transform="rotate(35,310,86)"/>
+      <rect x="322" y="122" width="12" height="5" rx="2.5" fill="#EF4444" transform="rotate(65,322,122)"/>
+      <rect x="312" y="162" width="12" height="5" rx="2.5" fill="#A78BFA" transform="rotate(85,312,162)"/>
+      <rect x="224" y="164" width="12" height="5" rx="2.5" fill="#34D399" transform="rotate(-85,224,164)"/>
+      <rect x="212" y="124" width="12" height="5" rx="2.5" fill="#F97316" transform="rotate(-55,212,124)"/>
+      <rect x="222" y="90" width="12" height="5" rx="2.5" fill="#EF4444" transform="rotate(-30,222,90)"/>
+    </g>
+    <circle id="dns1" cx="108" cy="162" r="82" fill="none" stroke="#92400E" stroke-width="4.5" stroke-dasharray="515" stroke-dashoffset="515" style="transition:stroke-dashoffset 0.7s ease"/>
+    <circle id="dns2" cx="108" cy="162" r="72" fill="none" stroke="#BE185D" stroke-width="3.5" stroke-dasharray="452" stroke-dashoffset="452" style="transition:stroke-dashoffset 0.6s ease"/>
+    <circle id="dns3" cx="108" cy="162" r="30" fill="none" stroke="#92400E" stroke-width="3" stroke-dasharray="188" stroke-dashoffset="188" style="transition:stroke-dashoffset 0.4s ease"/>
+    <circle id="dns4" cx="272" cy="148" r="82" fill="none" stroke="#92400E" stroke-width="4.5" stroke-dasharray="515" stroke-dashoffset="515" style="transition:stroke-dashoffset 0.7s ease"/>
+    <circle id="dns5" cx="272" cy="148" r="72" fill="none" stroke="#7C2D12" stroke-width="3.5" stroke-dasharray="452" stroke-dashoffset="452" style="transition:stroke-dashoffset 0.6s ease"/>
+    <circle id="dns6" cx="272" cy="148" r="30" fill="none" stroke="#92400E" stroke-width="3" stroke-dasharray="188" stroke-dashoffset="188" style="transition:stroke-dashoffset 0.4s ease"/>
+    <ellipse id="dns7" cx="190" cy="242" rx="162" ry="22" fill="none" stroke="#9CA3AF" stroke-width="2.5" stroke-dasharray="541" stroke-dashoffset="541" style="transition:stroke-dashoffset 0.5s ease"/>
+    <line id="dns8" x1="20" y1="263" x2="360" y2="263" stroke="#D1D5DB" stroke-width="2" stroke-linecap="round" stroke-dasharray="342" stroke-dashoffset="342" style="transition:stroke-dashoffset 0.4s ease"/>
+  `, strokes:['dns1','dns2','dns3','dns4','dns5','dns6','dns7','dns8'],
+     colors:['dn_bg','dn_plate','dn_plate2','dn_sha','dn_a1','dn_a2','dn_a3','dn_a4','dn_a5','dn_a6','dn_shb','dn_b1','dn_b2','dn_b3','dn_b4','dn_shine_a','dn_shine_b','dn_extra_a','dn_extra_b','dn_b5','dn_b6','dn_crumbs'] },
+
+
+
+
+];
+
+// ═══════════════════════════════════════════════
+// GAME ENGINE
+// Each tap of "I cleaned up 3 items!" moves the reveal forward by an
+// equal share, so the picture always finishes on exactly the last tap,
+// whatever the drawing and whatever mess level was picked.
+// ═══════════════════════════════════════════════
+
+const SAVE_KEY = 'pickItUp.round.v1';
+const SAVE_MAX_AGE_MS = 12 * 60 * 60 * 1000; // resume a round for up to 12 hours
+
+let currentIndex = -1;
+let ALL = [], TOTAL = 0;
+let clicksAllowed = 20, clicksDone = 0, shown = 0, celebrating = false;
+let lastDrawingIndex = -1;
+let firstGame = true;
+let round = 0; // bumps on every new round, so old timers know to stop
+
+function later(fn, ms) {
+  const myRound = round;
+  return setTimeout(() => { if (myRound === round) fn(); }, ms);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function pickDrawingIndex() {
+  if (firstGame) { firstGame = false; return 0; }
+  let idx;
+  do { idx = Math.floor(Math.random() * DRAWINGS.length); }
+  while (DRAWINGS.length > 1 && idx === lastDrawingIndex);
+  return idx;
+}
+
+function loadDrawing(index) {
+  const drawing = DRAWINGS[index];
+  currentIndex = lastDrawingIndex = index;
+  document.getElementById('drawing-svg').innerHTML = drawing.svg;
+
+  const list = drawing.clean
+    ? [...drawing.clean.map(id => ({type:'clean', id})), ...drawing.shine.map(id => ({type:'color', id}))]
+    : [...drawing.strokes.map(id => ({type:'stroke', id})), ...drawing.colors.map(id => ({type:'color', id}))];
+
+  // Keep each part once (some lists named the same part twice, which
+  // made some taps do nothing) and skip anything missing from the picture.
+  const seen = new Set();
+  ALL = [];
+  for (const item of list) {
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    const el = document.getElementById(item.id);
+    if (!el) continue;
+    item.el = el;
+    if (item.type === 'stroke') {
+      // Measure each outline so it starts fully hidden and ends fully drawn.
+      let len = parseFloat(el.getAttribute('stroke-dasharray')) || 0;
+      if (typeof el.getTotalLength === 'function') {
+        try { len = Math.ceil(el.getTotalLength()) + 2; } catch (e) {}
+      }
+      item.len = len;
+      el.style.strokeDasharray = len;
+      el.style.strokeDashoffset = len;
+    }
+    ALL.push(item);
+  }
+  TOTAL = ALL.length;
+  shown = 0;
+}
+
+// amount: 0 = hidden, 1 = fully shown
+function setAmount(item, amount) {
+  const el = item.el;
+  if (item.type === 'stroke') el.style.strokeDashoffset = item.len * (1 - amount);
+  else if (item.type === 'clean') { el.style.transition = 'opacity 0.6s ease'; el.style.opacity = String(1 - amount); }
+  else { el.style.transition = 'opacity 0.55s ease'; el.style.opacity = String(amount); }
+}
+
+// Show the picture up to a point between 0 and TOTAL (can be fractional,
+// so a part can fade in over two or three taps on short drawings).
+function showUpTo(target) {
+  for (let i = 0; i < TOTAL; i++) {
+    const before = Math.min(1, Math.max(0, shown - i));
+    const after = Math.min(1, Math.max(0, target - i));
+    if (after !== before) setAmount(ALL[i], after);
+  }
+  shown = target;
+}
+
+function startGame(clicks, resume) {
+  round++;
+  clicksAllowed = clicks;
+  clicksDone = 0; celebrating = false;
+  resetButtons();
+  const index = resume ? resume.index : pickDrawingIndex();
+  loadDrawing(index);
+  showScreen('game');
+  if (resume && resume.done > 0) {
+    clicksDone = Math.min(resume.done, clicksAllowed - 1);
+    showUpTo(TOTAL * clicksDone / clicksAllowed);
+  }
+  updateProgress();
+  saveRound();
+}
+
+function revealNext() {
+  if (celebrating) return;
+  clicksDone = Math.min(clicksAllowed, clicksDone + 1);
+  showUpTo(TOTAL * clicksDone / clicksAllowed);
+  updateProgress();
+  if (clicksDone >= clicksAllowed) celebrate();
+  else saveRound();
+}
+
+function finishAll() {
+  if (celebrating) return;
+  celebrating = true; // stop extra taps while the picture fills in
+  clearRound();
+  document.getElementById('game-buttons').style.display = 'none';
+  let delay = 0;
+  for (let next = Math.floor(shown) + 1; next <= TOTAL; next++) {
+    later(() => showUpTo(next), delay);
+    delay += 60;
+  }
+  clicksDone = clicksAllowed;
+  later(() => { showUpTo(TOTAL); updateProgress(); celebrating = false; celebrate(); }, delay + 80);
+}
+
+function updateProgress() {
+  const pct = Math.round((clicksDone / clicksAllowed) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  const lbl = document.getElementById('progress-label');
+  if (clicksDone === 0) lbl.textContent = 'Start cleaning to reveal your reward! 🌟';
+  else if (pct < 50) lbl.textContent = `${pct}% revealed — keep going! 🖊️`;
+  else if (pct < 100) lbl.textContent = `${pct}% — almost there! 🎨`;
+  else lbl.textContent = '100% — Amazing work! 🌟✨';
+}
+
+function celebrate() {
+  if (celebrating) return;
+  celebrating = true;
+  clearRound();
+  document.getElementById('game-buttons').style.display = 'none';
+  launchConfetti();
+  const overlay = document.getElementById('celebration');
+  later(() => {
+    overlay.classList.add('show');
+    // After the overlay fades out, take it away and show Play Again on the picture
+    later(() => {
+      overlay.classList.remove('show');
+      document.getElementById('play-again-bar').style.display = 'block';
+    }, 5000);
+  }, 700);
+}
+
+function resetButtons() {
+  document.getElementById('celebration').classList.remove('show');
+  document.getElementById('play-again-bar').style.display = 'none';
+  document.getElementById('game-buttons').style.display = '';
+  document.getElementById('progress-fill').style.width = '0%';
+  document.getElementById('progress-label').textContent = 'Start cleaning to reveal your reward! 🌟';
+}
+
+function resetApp() {
+  round++; // cancels any confetti, celebration or fill-in still waiting to run
+  clicksDone = 0; shown = 0; celebrating = false;
+  clearRound();
+  document.querySelectorAll('.confetti-piece').forEach(p => p.remove());
+  resetButtons();
+  showScreen('intro');
+}
+
+function launchConfetti() {
+  const colors = ['#F472B6','#A78BFA','#FCD34D','#34D399','#60A5FA','#FB923C','#E879F9','#FCA5A5'];
+  for (let i = 0; i < 140; i++) {
+    later(() => {
+      const p = document.createElement('div');
+      p.className = 'confetti-piece';
+      const sz = 7 + Math.random() * 11;
+      p.style.cssText = `left:${Math.random()*100}%;width:${sz}px;height:${sz}px;background:${colors[Math.floor(Math.random()*colors.length)]};border-radius:${Math.random()>.5?'50%':'2px'};--drift:${(Math.random()-.5)*230}px;animation-duration:${2.2+Math.random()*2}s;animation-delay:${Math.random()*.4}s;`;
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 5500);
+    }, i * 16);
+  }
+}
+
+// ── Remember a round in progress, so a phone that reloads the page
+//    (say, after switching apps) picks up where the cleaning left off.
+//    Nothing leaves the device: it's kept in this browser only.
+function saveRound() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      index: currentIndex, clicks: clicksAllowed, done: clicksDone, at: Date.now()
+    }));
+  } catch (e) { /* private browsing or storage off: just don't save */ }
+}
+
+function clearRound() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+}
+
+function resumeRound() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
+  if (!saved || typeof saved !== 'object') return;
+  const ok = Number.isInteger(saved.index) && saved.index >= 0 && saved.index < DRAWINGS.length
+    && [10, 20, 30].includes(saved.clicks) && Number.isInteger(saved.done) && saved.done >= 0
+    && saved.done < saved.clicks && Date.now() - saved.at < SAVE_MAX_AGE_MS;
+  if (!ok) { clearRound(); return; }
+  firstGame = false;
+  startGame(saved.clicks, saved);
+}
+
+resumeRound();
+</script>
+</body>
+</html>
