@@ -80,7 +80,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 100vh;
+    min-height: calc(100vh - 64px);
     gap: 14px;
     padding: 32px 24px;
   }
@@ -136,7 +136,7 @@
     align-items: center;
     padding: 28px 20px 32px;
     gap: 20px;
-    min-height: 100vh;
+    min-height: calc(100vh - 64px);
   }
   .column { width: min(400px, 100%); display: flex; flex-direction: column; gap: 20px; align-items: stretch; }
 
@@ -237,6 +237,38 @@
   .confetti-piece { position: fixed; top: -20px; animation: fall linear forwards; z-index: 100; pointer-events: none; }
 
   @keyframes bob     { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+
+  /* ── About link and panel ── */
+  .site-footer { position: relative; z-index: 1; text-align: center; padding: 8px 16px 28px; }
+  .about-link {
+    background: none; border: none; color: #FFFFFF; font-weight: 700; font-size: 1.05rem;
+    text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px;
+    padding: 8px 12px; opacity: 0.92;
+  }
+  .about-link:hover, .about-link:focus-visible { opacity: 1; }
+  #about {
+    border: 4px solid var(--ink); border-radius: 26px; padding: 0;
+    width: min(460px, calc(100% - 32px)); max-height: calc(100vh - 48px);
+    margin: auto; color: var(--ink); background: #FFFFFF;
+    box-shadow: 0 8px 0 var(--ink); font-family: var(--font); overflow: hidden;
+  }
+  #about::backdrop { background: rgba(11, 61, 68, 0.6); }
+  #about[open] { display: flex; flex-direction: column; animation: pop 0.3s ease; }
+  .about-head { background: var(--yellow); border-bottom: 4px solid var(--ink); padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .about-head h2 { font-size: 1.6rem; font-weight: 800; line-height: 1.1; }
+  .about-close {
+    width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--ink); background: #FFFFFF;
+    color: var(--ink); font-size: 1.4rem; font-weight: 800; line-height: 1; flex-shrink: 0;
+  }
+  .about-body { padding: 18px 22px 24px; overflow-y: auto; font-size: 1.05rem; line-height: 1.45; font-weight: 600; }
+  .about-body p { margin-bottom: 12px; }
+  .about-body h3 { font-size: 1.2rem; font-weight: 800; margin: 18px 0 8px; }
+  .about-body ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .about-body ul li { padding-left: 26px; position: relative; }
+  .about-body ul li::before { content: ''; position: absolute; left: 4px; top: 0.5em; width: 12px; height: 12px; border-radius: 50%; background: var(--orange); border: 2px solid var(--ink); }
+  .about-body strong { font-weight: 800; }
+  .about-body ol { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+
   @keyframes fadeIn  { from{opacity:0} to{opacity:1} }
   @keyframes fadeOut { from{opacity:1} to{opacity:0; pointer-events:none;} }
   @keyframes pop     { 0%{transform:scale(0.2);opacity:0} 70%{transform:scale(1.18)} 100%{transform:scale(1);opacity:1} }
@@ -302,6 +334,45 @@
     </div>
   </div>
 </div>
+
+<!-- ABOUT -->
+<footer class="site-footer">
+  <button class="about-link" type="button" onclick="openAbout()">About the app</button>
+</footer>
+
+<dialog id="about" aria-labelledby="about-title">
+  <div class="about-head">
+    <h2 id="about-title">About Pick It Up!</h2>
+    <button class="about-close" type="button" onclick="closeAbout()" aria-label="Close">&times;</button>
+  </div>
+  <div class="about-body">
+    <p>Pick It Up! turns tidying into a game kids actually want to play. Every few things they put away earns a press of the big button, and every press reveals more of a surprise picture.</p>
+
+    <h3>How it works</h3>
+    <ol>
+      <li>Choose how messy the room is. A bigger mess makes a longer game.</li>
+      <li>Put away 3 things, then press the button.</li>
+      <li>Keep going until the picture is finished, then celebrate!</li>
+    </ol>
+
+    <h3>Why it works</h3>
+    <ul>
+      <li><strong>Kids want to clean.</strong> Pressing the button is the treat, so putting things away becomes the way to earn it.</li>
+      <li><strong>No more fairness battles.</strong> Everyone works toward the same picture, so it's a team effort instead of an argument about who did more.</li>
+      <li><strong>Progress they can see.</strong> The bar fills and the number climbs with every press, so kids know exactly how far they've come.</li>
+      <li><strong>A picture that reveals itself.</strong> Each press draws in more of the surprise, which keeps kids excited to do just three more.</li>
+      <li><strong>A big finish.</strong> Confetti and a cheer at the end reward the hard work.</li>
+    </ul>
+
+    <h3>Good to know</h3>
+    <ul>
+      <li><strong>Always a new surprise.</strong> There are 34 pictures, chosen at random.</li>
+      <li><strong>Picks up where you left off</strong> if the page closes or reloads mid-clean.</li>
+      <li><strong>Free and private.</strong> No sign-up, no ads, and nothing about your family is collected.</li>
+      <li><strong>Use it like an app.</strong> Add it to your phone's home screen for one-tap access.</li>
+    </ul>
+  </div>
+</dialog>
 
 <!-- CELEBRATION -->
 <div class="celebration" id="celebration">
@@ -2160,6 +2231,19 @@ function resumeRound() {
 }
 
 resumeRound();
+
+// About panel
+function openAbout() {
+  const d = document.getElementById('about');
+  if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+}
+function closeAbout() {
+  const d = document.getElementById('about');
+  if (typeof d.close === 'function') d.close(); else d.removeAttribute('open');
+}
+document.getElementById('about').addEventListener('click', e => {
+  if (e.target.id === 'about') closeAbout(); // tap outside the panel closes it
+});
 </script>
 </body>
 </html>
