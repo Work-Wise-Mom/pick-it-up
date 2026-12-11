@@ -153,19 +153,13 @@
   .picture { border-radius: 18px; overflow: hidden; }
   #drawing-svg { display: block; width: 100%; height: auto; aspect-ratio: 380 / 300; }
 
-  .badge {
-    position: absolute;
-    top: -20px; right: -14px;
-    width: 68px; height: 68px;
-    border-radius: 50%;
-    background: var(--red);
-    border: 3px solid var(--ink);
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 1.25rem;
-    color: #FFFFFF;
-    transform: rotate(10deg);
+  /* The bar sits inside a rail with room at each end, so the number
+     circle can ride the front of the fill from 0% to 100% without
+     hanging off either side. */
+  .progress-rail {
+    position: relative;
+    margin: 18px 28px;
   }
-
   .progress-track {
     height: 24px;
     border-radius: 999px;
@@ -179,6 +173,26 @@
     border-radius: 999px;
     background: repeating-linear-gradient(-45deg, #FFD43B 0 12px, #FFA94D 12px 24px);
     transition: width 0.4s ease;
+  }
+  .badge {
+    position: absolute;
+    top: 50%; left: 3px;
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: var(--red);
+    border: 3px solid var(--ink);
+    box-shadow: 0 3px 0 var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 1.05rem;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    color: #FFFFFF;
+    transform: translate(-50%, -50%);
+    transition: left 0.4s ease;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .progress-fill, .badge { transition: none; }
   }
   .progress-label {
     font-weight: 700;
@@ -329,11 +343,13 @@
           <!-- filled dynamically by JS -->
         </svg>
       </div>
-      <div class="badge" id="badge" aria-hidden="true">0%</div>
     </div>
 
     <div>
-      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      <div class="progress-rail">
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="badge" id="badge" aria-hidden="true">0%</div>
+      </div>
       <div class="progress-label" id="progress-label">Start cleaning to reveal your picture!</div>
     </div>
 
@@ -2168,7 +2184,10 @@ function finishAll() {
 function updateProgress() {
   const pct = Math.round((clicksDone / clicksAllowed) * 100);
   document.getElementById('progress-fill').style.width = pct + '%';
-  document.getElementById('badge').textContent = pct + '%';
+  const badge = document.getElementById('badge');
+  badge.textContent = pct + '%';
+  // Line the circle's middle up with the tip of the fill (inside the 3px border)
+  badge.style.left = `calc(3px + (100% - 6px) * ${pct / 100})`;
   const lbl = document.getElementById('progress-label');
   if (clicksDone === 0) lbl.textContent = 'Start cleaning to reveal your picture!';
   else if (pct < 50) lbl.textContent = "Keep going, you're doing great!";
@@ -2199,7 +2218,9 @@ function resetButtons() {
   document.getElementById('game-buttons').style.display = '';
   document.getElementById('progress-fill').style.width = '0%';
   document.getElementById('progress-label').textContent = 'Start cleaning to reveal your picture!';
-  document.getElementById('badge').textContent = '0%';
+  const badge = document.getElementById('badge');
+  badge.textContent = '0%';
+  badge.style.left = '3px';
 }
 
 function resetApp() {
