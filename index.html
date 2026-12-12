@@ -333,6 +333,7 @@
   }
   #stage { display: block; width: 100%; height: 100%; cursor: grab; }
   #stage:active { cursor: grabbing; }
+  #stage.locked, #stage.locked:active { cursor: default; }
   .stage-hint {
     position: absolute; left: 0; right: 0; top: 10px; text-align: center;
     color: var(--ink); font-weight: 800; font-size: 0.95rem; opacity: 0.75; pointer-events: none;
@@ -475,7 +476,7 @@
 
     <h3>Good to know</h3>
     <ul>
-      <li><strong>A surprise every time.</strong> There are 25 builds, chosen at random. Drag the picture to spin it. Tap the speaker to turn the sounds on or off.</li>
+      <li><strong>A surprise every time.</strong> There are 25 builds, chosen at random. When a build is finished, drag the picture to spin it. Tap the speaker to turn the sounds on or off.</li>
       <li><strong>Picks up where you left off</strong> if the page closes or reloads mid-clean.</li>
       <li><strong>Free and private.</strong> No sign-up, no ads, and nothing about your family is collected.</li>
       <li><strong>Use it like an app.</strong> Add it to your phone's home screen for one-tap access.</li>
@@ -1326,7 +1327,8 @@ function startGame(clicks, resume) {
   currentIndex = lastIndex = resume ? resume.index : pickIndex();
   const b = BUILDS[currentIndex];
   $('picture').className = 'picture ' + b.sky;
-  $('stage-hint').classList.remove('gone');
+  $('stage-hint').classList.add('gone');
+  if (engine) engine.setSpinLock(true);
   showScreen('game');
   Sound.resetPops();
   if (resume && resume.done > 0) clicksDone = Math.min(resume.done, clicksAllowed - 1);
@@ -1341,7 +1343,6 @@ function revealNext() {
   clicksDone = Math.min(clicksAllowed, clicksDone + 1);
   let wait = 0;
   if (engine) wait = engine.drop(piecesFor(clicksDone), 110);
-  if (clicksDone > 1) $('stage-hint').classList.add('gone');
   updateProgress();
   if (clicksDone >= clicksAllowed) { celebrating = true; later(celebrate, wait + 450); }
   else saveRound();
@@ -1387,6 +1388,8 @@ function celebrate() {
     later(() => {
       overlay.classList.remove('show');
       $('play-again-bar').style.display = 'flex';
+      if (engine) engine.setSpinLock(false); // spinning by hand opens once the cheering is over
+      $('stage-hint').classList.remove('gone');
     }, 5000);
   }, show);
 }
@@ -1405,7 +1408,7 @@ function stopRound() {
   round++;
   clicksDone = 0; celebrating = false;
   document.querySelectorAll('.confetti-piece').forEach(p => p.remove());
-  if (engine) engine.clearParticles();
+  if (engine) { engine.clearParticles(); engine.setSpinLock(true); }
   resetButtons();
 }
 function resetApp() { stopRound(); clearRound(); showScreen('intro'); }
@@ -1881,9 +1884,11 @@ async function makeEngine() {
   }
 
   // Drag to spin, slow auto-spin otherwise
-  let dragging = false, lastX = 0, vel = 0;
+  let dragging = false, lastX = 0, vel = 0, spinLocked = true;
+  function setSpinLock(on) { spinLocked = on; if (on) dragging = false; canvas.classList.toggle('locked', on); }
+  setSpinLock(true);
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; vel = 0; canvas.setPointerCapture(e.pointerId); $('stage-hint').classList.add('gone'); });
+  canvas.addEventListener('pointerdown', e => { if (spinLocked) return; dragging = true; lastX = e.clientX; vel = 0; canvas.setPointerCapture(e.pointerId); $('stage-hint').classList.add('gone'); });
   canvas.addEventListener('pointermove', e => {
     if (!dragging) return;
     const dx = e.clientX - lastX; lastX = e.clientX;
@@ -1954,10 +1959,10 @@ async function makeEngine() {
   window.__pick3d = {
     visible: () => pieces.filter(p => p.obj.visible).length, total: () => pieces.length,
     info: () => renderer.info.render, particles: () => parts.filter(p => p.life > 0).length,
-    drawnParticles: () => { let n = 0; const a = pMesh.instanceMatrix.array; for (let i = 0; i < MAXP; i++) if (a[i * 16] !== 0) n++; return n; }, finishing: () => !!fin, build: () => build && build.id,
+    drawnParticles: () => { let n = 0; const a = pMesh.instanceMatrix.array; for (let i = 0; i < MAXP; i++) if (a[i * 16] !== 0) n++; return n; }, finishing: () => !!fin, build: () => build && build.id, dragging: () => dragging,
   };
 
-  return { load, showNow, drop, finale, setRunning, clearParticles };
+  return { load, showNow, drop, finale, setRunning, clearParticles, setSpinLock };
 }
 
 makeEngine().then(e => {

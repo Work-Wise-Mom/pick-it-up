@@ -8,7 +8,7 @@ A cleaning game for kids. Pick how messy the room is, then tap **"I cleaned up 3
 
 - It works in any phone or computer browser, with nothing to install. On a phone, use **Add to Home Screen** to keep it handy.
 - Three mess levels: Just a Little Messy (10 taps), Pretty Messy (20) and Super Messy (30).
-- 25 builds, picked at random each round. Drag the build to spin it, and tap the speaker to turn the sounds on or off.
+- 25 builds, picked at random each round. When a build is finished, drag it to spin it around, and tap the speaker to turn the sounds on or off.
 - If the page reloads partway through, the game picks up where it left off.
 
 ## Privacy
